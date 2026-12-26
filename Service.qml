@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "Model.js" as Model
+import "Provider.js" as Provider
 
 // One engine per shell. Every bar — one per monitor — reads this instance
 // so the score feed is polled once, and goal toasts fire once.
@@ -16,6 +17,22 @@ Item {
   property var palette: null
 
   property var leagues: []
+  property string loadedDateKey: ""
+  property string requestDateKey: ""
+  property double clockNow: Date.now()
+  property double retryAfterMs: 0
+  property var teamCatalog: []
+  property var featuredLeagues: Provider.FEATURED
+  property bool catalogLoaded: false
+  property string detailRequestId: ""
+  property string detailWantedId: ""
+  property string tableRequestId: ""
+  property string _matchesErr: ""
+  property string _detailErr: ""
+  property string _tableErr: ""
+  property string _catalogOutput: ""
+  property string _catalogErr: ""
+  property string _statsErr: ""
   property string dateKey: Model.dateKeyFromDate(new Date())
   property string todayKey: Model.dateKeyFromDate(new Date())
   property bool refreshing: false
@@ -28,7 +45,7 @@ Item {
   property string detailError: ""
 
   property var table: ({ name: "", rows: [] })
-  property string tableLeagueId: "47"
+  property string tableLeagueId: "sp:24"
   property bool tableLoading: false
   property string tableError: ""
 
@@ -51,22 +68,23 @@ Item {
   property string _matchesOutput: ""
   property string _detailOutput: ""
   property string _tableOutput: ""
-  property string _searchOutput: ""
   property string _toastOutput: ""
 
-  readonly property var followedTeams: Model.parseIdList(setting("followedTeams", []))
-  readonly property var featuredLeagueIds: Model.featuredIds(setting("featuredLeagueIds", []))
+  readonly property var followedTeams: Provider.resolveFollowed(Model.parseIdList(setting("followedTeams", [])), teamCatalog)
+  readonly property var featuredLeagueIds: featuredLeagues
   readonly property bool notify: setting("notify", true) === true
   readonly property string matchesFilter: Model.choiceSetting(setting("matchesFilter", "featured"), "featured", ["featured", "all"])
   readonly property var visibleLeagues: Model.pinFollowed(
-    Model.filterLeagues(leagues, featuredLeagueIds, followedTeams, matchesFilter), followedTeams)
-  readonly property var followedMatches: Model.followingMatches(leagues, followedTeams)
-  readonly property var live: Model.liveMatches(leagues)
+    Model.filterLeagues(loadedDateKey === dateKey ? leagues : [], featuredLeagueIds, followedTeams, matchesFilter), followedTeams)
+  readonly property var followedMatches: Model.followingMatches(loadedDateKey === dateKey ? leagues : [], followedTeams)
+  readonly property var live: Model.liveMatches(loadedDateKey === dateKey ? leagues : [])
   readonly property int liveCount: live.length
-  readonly property var headline: Model.barHeadline(leagues, followedTeams)
+  readonly property var headline: Model.freshHeadline(Model.barHeadline(leagues, followedTeams), loadedDateKey, todayKey, lastUpdated.getTime(), clockNow, lastError, pollMs + 90000)
+  readonly property bool dataStale: loadedDateKey !== dateKey || lastUpdated.getTime() <= 0 || lastError !== "" || clockNow - lastUpdated.getTime() > pollMs + 90000
+  readonly property string freshness: loadedDateKey === dateKey && lastUpdated.getTime() > 0 ? ((lastError || clockNow - lastUpdated.getTime() > pollMs + 90000) ? "STALE · last checked " : "Checked ") + Qt.formatTime(lastUpdated, "hh:mm") + " · SportAPI" : "SportAPI · not yet updated"
   readonly property string barText: headline.text
   readonly property bool barLive: headline.live === true
-  readonly property int pollMs: liveCount > 0 ? 20000 : 180000
+  readonly property int pollMs: liveCount > 0 ? (Model.liveMatches(followedMatches).length > 0 ? 300000 : 900000) : 1800000
 
   function setting(name, fallback) {
     var value = settings ? settings[name] : undefined
@@ -74,16 +92,16 @@ Item {
   }
 
   function refreshMatches() {
-    if (!active) return
+    if (!active || Date.now() < retryAfterMs) return
     if (matchesProcess.running) {
       refreshPending = true
       return
     }
     refreshing = true
-    lastError = ""
-    todayKey = Model.dateKeyFromDate(new Date())
     _matchesOutput = ""
-    matchesProcess.command = Model.curlCommand(Model.matchesUrl(dateKey), 15, Model.FEED_LIMITS.matches)
+    _matchesErr = ""
+    requestDateKey = dateKey
+    matchesProcess.command = Provider.command(Provider.matchesUrls(requestDateKey), 15, Model.FEED_LIMITS.matches)
     matchesProcess.running = true
   }
 
@@ -106,19 +124,21 @@ Item {
   }
 
   function refreshIfStale() {
-    var stale = liveCount > 0 ? 15000 : 60000
-    if (Date.now() - lastUpdated.getTime() > stale) refreshMatches()
+    var stale = liveCount > 0 ? pollMs : 300000
+    if (loadedDateKey !== dateKey || Date.now() - lastUpdated.getTime() > stale) refreshMatches()
   }
 
   function applyMatches(raw) {
-    var parsed = Model.parseMatches(raw)
+    var parsed = Provider.parseMatches(raw, requestDateKey)
+    if (requestDateKey !== dateKey) { finishMatches(); return }
     if (!parsed.ok) {
       lastError = parsed.error || "Could not read matches"
-      refreshing = false
+      finishMatches()
       return
     }
+    teamCatalog = Provider.addTeams(teamCatalog, parsed.leagues)
     var current = Model.scoreSnapshot(parsed.leagues)
-    if (_previousScores) {
+    if (_previousScores && loadedDateKey === dateKey && dateKey === todayKey && Date.now() - lastUpdated.getTime() <= pollMs + 90000) {
       if (notify)
         enqueueToasts(Model.goalEvents(_previousScores, current, followedTeams))
       var celebrations = Model.celebrationEvents(_previousScores, current, followedTeams)
@@ -128,8 +148,15 @@ Item {
     }
     _previousScores = current
     leagues = parsed.leagues
+    loadedDateKey = requestDateKey
     lastUpdated = new Date()
+    clockNow = Date.now()
     lastError = ""
+    if (!catalogLoaded && !catalogProcess.running) loadCatalog()
+    finishMatches()
+  }
+
+  function finishMatches() {
     refreshing = false
     if (refreshPending) {
       refreshPending = false
@@ -137,77 +164,81 @@ Item {
     }
   }
 
+  function loadCatalog() {
+    _catalogOutput = ""
+    _catalogErr = ""
+    catalogProcess.command = Provider.command([Provider.CATALOG_URL], 15, 1024 * 1024)
+    catalogProcess.running = true
+  }
+
   function loadMatch(matchId) {
     var id = String(matchId || "")
-    if (!id) return
+    if (!Provider.numeric(id) || Date.now() < retryAfterMs) return
+    detailWantedId = id
+    if (detailsProcess.running) return
+    detailRequestId = id
     detailLoading = true
     detailError = ""
-    matchDetail = matchDetail && String(matchDetail.id) === id ? matchDetail : null
+    matchDetail = null
     _detailOutput = ""
-    detailsProcess.command = Model.curlCommand(Model.matchDetailsUrl(id), 15, Model.FEED_LIMITS.details)
+    _detailErr = ""
+    detailsProcess.command = Provider.command(Provider.detailUrls(id).slice(0,1), 15, Model.FEED_LIMITS.details)
     detailsProcess.running = true
   }
 
   function applyDetails(raw) {
-    var parsed = Model.parseMatchDetails(raw)
-    detailLoading = false
-    if (!parsed.ok || !parsed.match) {
-      detailError = parsed.error || "Could not read match"
-      return
-    }
+    var parsed = Provider.parseDetails(raw, detailRequestId)
+    if (!parsed.ok || !parsed.match) { detailError = parsed.error || "Could not read match"; return }
+    parsed.match.clock = Model.matchClock(parsed.match)
     matchDetail = parsed.match
     detailError = ""
+    if (matchDetail.started && !statsProcess.running && Date.now() >= retryAfterMs) {
+      _statsOutput = ""
+      _statsErr = ""
+      statsRequestId = detailRequestId
+      statsProcess.command = Provider.command(Provider.detailUrls(detailRequestId).slice(1), 15, Model.FEED_LIMITS.details)
+      statsProcess.running = true
+    }
   }
 
+  property string _statsOutput: ""
+  property string statsRequestId: ""
   function loadTable(leagueId) {
-    var id = String(leagueId || tableLeagueId || "47")
+    var id = String(leagueId || tableLeagueId)
+    if (!Provider.numeric(id) || Date.now() < retryAfterMs) return
     tableLeagueId = id
+    if (tableProcess.running) return
+    tableRequestId = id
     tableLoading = true
     tableError = ""
+    table = { name: "", rows: [] }
     _tableOutput = ""
-    tableProcess.command = Model.curlCommand(Model.leagueUrl(id), 18, Model.FEED_LIMITS.league)
+    _tableErr = ""
+    tableProcess.command = Provider.command(Provider.tableUrls(id), 18, Model.FEED_LIMITS.league)
     tableProcess.running = true
   }
 
   function applyTable(raw) {
-    var parsed = Model.parseTable(raw)
-    tableLoading = false
-    if (!parsed.ok) {
-      tableError = parsed.error || "Could not read table"
-      return
-    }
+    var parsed = Provider.parseTable(raw, tableRequestId)
+    if (!parsed.ok) { tableError = parsed.error || "Could not read table"; return }
     table = parsed
-    tableError = ""
+    var seen = {}
+    var next = teamCatalog.slice()
+    for (var i=0;i<next.length;i++) seen[next[i].id]=true
+    for (var j=0;j<parsed.rows.length;j++) {
+      var r = parsed.rows[j]
+      if (!seen[r.id]) { next.push({id:r.id,name:r.longName,leagueId:tableRequestId,leagueName:parsed.name});seen[r.id]=true }
+    }
+    teamCatalog = next
   }
 
   function requestSearch(term) {
     searchQuery = String(term || "")
-    if (searchQuery.replace(/^\s+|\s+$/g, "").length < 2) {
-      searchResults = []
-      searchLoading = false
-      searchDebounce.stop()
-      return
-    }
-    searchDebounce.restart()
-  }
-
-  function runSearch() {
-    var term = String(searchQuery || "").replace(/^\s+|\s+$/g, "")
-    if (term.length < 2) {
-      searchResults = []
-      searchLoading = false
-      return
-    }
-    searchLoading = true
-    _searchOutput = ""
-    searchProcess.command = Model.curlCommand(Model.searchUrl(term), 8, Model.FEED_LIMITS.search)
-    searchProcess.running = true
-  }
-
-  function applySearch(raw) {
+    searchResults = Provider.search(teamCatalog, searchQuery)
     searchLoading = false
-    searchResults = Model.parseSearch(raw)
   }
+
+  onTeamCatalogChanged: searchResults = Provider.search(teamCatalog, searchQuery)
 
   function enqueueToasts(events) {
     if (!events || !events.length) return
@@ -271,30 +302,26 @@ Item {
     }
   }
 
-  function feedError(code) {
-    // curl refuses a declared length over the cap with 63. A chunked body cut
-    // off by head fails with a write error instead; either way nothing is parsed.
-    return code === Model.FEED_TOO_LARGE_EXIT ? "The score feed sent too much" : "Could not reach the score feed"
+  function feedError(code, stderr) {
+    if (/\b429\b/.test(stderr)) {
+      var now = new Date()
+      retryAfterMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()+1)
+    }
+    return Provider.feedError(code, stderr)
   }
 
   function openMatch(matchId) {
-    Quickshell.execDetached(Model.openMatchCommand(matchId))
+    Quickshell.execDetached(["xdg-open", "https://sportapi.ai/football-api/"])
   }
 
   Process {
     id: matchesProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._matchesOutput = text
-    }
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: root._matchesOutput = text }
+    stderr: StdioCollector { waitForEnd: true; onStreamFinished: root._matchesErr = text }
     onExited: function(code) {
       if (code !== 0) {
-        root.lastError = root.feedError(code)
-        root.refreshing = false
-        if (root.refreshPending) {
-          root.refreshPending = false
-          Qt.callLater(root.refreshMatches)
-        }
+        if (root.requestDateKey === root.dateKey) root.lastError = root.feedError(code, root._matchesErr)
+        root.finishMatches()
         return
       }
       root.applyMatches(root._matchesOutput)
@@ -302,50 +329,49 @@ Item {
   }
 
   Process {
-    id: detailsProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._detailOutput = text
-    }
+    id: catalogProcess
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: root._catalogOutput = text }
+    stderr: StdioCollector { waitForEnd: true; onStreamFinished: root._catalogErr = text }
     onExited: function(code) {
-      if (code !== 0) {
-        root.detailLoading = false
-        root.detailError = root.feedError(code)
-        return
-      }
+      if (code !== 0) { root.feedError(code, root._catalogErr); return }
+      var parsed = Provider.parseCatalog(root._catalogOutput)
+      if (parsed.ok && parsed.leagues.length) { root.featuredLeagues = parsed.leagues; root.catalogLoaded = true }
+    }
+  }
+
+  Process {
+    id: detailsProcess
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: root._detailOutput = text }
+    stderr: StdioCollector { waitForEnd: true; onStreamFinished: root._detailErr = text }
+    onExited: function(code) {
+      root.detailLoading = false
+      if (root.detailWantedId !== root.detailRequestId) { Qt.callLater(function(){root.loadMatch(root.detailWantedId)}); return }
+      if (code !== 0) { root.detailError = root.feedError(code, root._detailErr); return }
       root.applyDetails(root._detailOutput)
     }
   }
 
   Process {
-    id: tableProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._tableOutput = text
-    }
+    id: statsProcess
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: root._statsOutput = text }
+    stderr: StdioCollector { waitForEnd: true; onStreamFinished: root._statsErr = text }
     onExited: function(code) {
-      if (code !== 0) {
-        root.tableLoading = false
-        root.tableError = root.feedError(code)
-        return
-      }
-      root.applyTable(root._tableOutput)
+      if (code !== 0) { root.feedError(code, root._statsErr); return }
+      if (!root.matchDetail || root.matchDetail.id !== root.statsRequestId) return
+      var stats = Provider.parseStats(root._statsOutput, root.statsRequestId)
+      if (stats.ok) { var next = Object.assign({}, root.matchDetail); next.stats = stats.stats; root.matchDetail = next }
     }
   }
 
   Process {
-    id: searchProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._searchOutput = text
-    }
+    id: tableProcess
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: root._tableOutput = text }
+    stderr: StdioCollector { waitForEnd: true; onStreamFinished: root._tableErr = text }
     onExited: function(code) {
-      if (code !== 0) {
-        root.searchLoading = false
-        root.searchResults = []
-        return
-      }
-      root.applySearch(root._searchOutput)
+      root.tableLoading = false
+      if (root.tableLeagueId !== root.tableRequestId) { Qt.callLater(function(){root.loadTable(root.tableLeagueId)}); return }
+      if (code !== 0) { root.tableError = root.feedError(code, root._tableErr); return }
+      root.applyTable(root._tableOutput)
     }
   }
 
@@ -359,20 +385,12 @@ Item {
   }
 
   Timer {
-    id: searchDebounce
-    interval: 280
-    onTriggered: root.runSearch()
-  }
-
-  Timer {
     interval: root.pollMs
     running: root.active
     repeat: true
     triggeredOnStart: true
     onTriggered: {
-      root.todayKey = Model.dateKeyFromDate(new Date())
       if (root.dateKey === root.todayKey) root.refreshMatches()
-      else if (root.liveCount === 0) root.refreshMatches()
     }
   }
 
@@ -382,6 +400,7 @@ Item {
     running: root.active
     repeat: true
     onTriggered: {
+      root.clockNow = Date.now()
       var today = Model.dateKeyFromDate(new Date())
       if (root.todayKey === today) return
       var wasToday = root.dateKey === root.todayKey

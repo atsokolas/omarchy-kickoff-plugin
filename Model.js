@@ -269,7 +269,8 @@ function parseMatches(raw) {
   if (!parsed.ok || !parsed.value || typeof parsed.value !== "object")
     return { ok: false, error: parsed.error || "Unexpected matches payload", date: "", leagues: [] }
   var data = parsed.value
-  var source = data.leagues || []
+  if (!Array.isArray(data.leagues)) return { ok: false, error: "Unexpected matches payload", date: "", leagues: [] }
+  var source = data.leagues
   var leagues = []
   for (var i = 0; i < source.length; i++) leagues.push(normalizeLeague(source[i]))
   return { ok: true, error: "", date: String(data.date || ""), leagues: leagues }
@@ -558,6 +559,12 @@ function barHeadline(leagues, followed) {
   return { text: APP_NAME, live: false, count: 0, matchId: "" }
 }
 
+function freshHeadline(headline, loadedKey, wantedKey, updated, now, error, maxAge) {
+  if (!updated || loadedKey !== wantedKey) return { text: error ? "Scores unavailable" : APP_NAME, live: false, count: 0, matchId: "" }
+  if (error || now - updated > maxAge) return { text: headline.text + " · STALE", live: false, count: 0, matchId: "" }
+  return headline
+}
+
 function scoreSnapshot(leagues) {
   var map = {}
   var matches = flattenMatches(leagues)
@@ -788,6 +795,7 @@ function parseTable(raw) {
     inner = blocks.data.table
     name = blocks.data.leagueName || name
   }
+  if (!inner || (!Array.isArray(inner) && !Array.isArray(inner.all))) return { ok: false, error: "Unexpected table payload", name: "", rows: [] }
   var rows = []
   if (inner && Array.isArray(inner.all)) rows = inner.all
   else if (Array.isArray(inner)) rows = inner
@@ -1070,6 +1078,7 @@ if (typeof module !== "undefined") {
     scoreLabel: scoreLabel,
     compactScore: compactScore,
     barHeadline: barHeadline,
+    freshHeadline: freshHeadline,
     scoreSnapshot: scoreSnapshot,
     goalEvents: goalEvents,
     scanGoals: scanGoals,

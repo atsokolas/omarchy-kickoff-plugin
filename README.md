@@ -9,10 +9,10 @@ The pill on the bar shows a live score when a followed club is playing (`ARS 1-0
 - **Matches** — two-line score cards, grouped by competition, with yesterday / today / tomorrow.
 - **Following** — pin clubs from search; their matches lift into a **YOUR CLUBS** group at the top of the Matches list, live games first, and come out of their league group so nothing shows twice. Each pinned row carries its competition crest in place of a league header.
 - **Table** — Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League, MLS.
-- **Match detail** — score, goal/card events, possession, xG, shots.
+- **Match detail** — score, goal/card events, available match stats including shots and passing.
 - **Goal toasts** — desktop notifications when a followed club scores.
 - **The whistle** — full time gets its own moment on the bar, with a verdict for a followed club.
-- Live polling every 20 seconds while matches are in progress, every 3 minutes otherwise.
+- Quota-conscious polling: every 5 minutes for a live followed club, 15 minutes for other live matches, and 30 minutes otherwise. Right-click to request a refresh.
 
 ## Goals
 
@@ -50,7 +50,7 @@ While a match is live the ball on the bar never sits quite still, and the one in
 - `curl`
 - Network access for the score feed
 
-No account or API key.
+A free [SportAPI](https://sportapi.ai/pricing) account and API key are required. No paid subscription is required for the documented free tier.
 
 ## Install
 
@@ -92,18 +92,27 @@ Keys while the panel is open:
 | `r` | Refresh |
 | Esc | Back / close |
 
-## Data
+## Data and setup
 
-Scores, tables, and match detail are read from a public website JSON feed (`https://www.fotmob.com/api/data/...`) with crests from `images.fotmob.com`. That feed is unofficial and can change. Nothing is scraped from a logged-in session, and nothing is written back.
+The old unofficial FotMob feed returned HTTP 403 on scores, tables, details and search. This build uses the documented [SportAPI football API](https://sportapi.ai/docs); the free tier currently advertises live scores and all football endpoints, with 1,000 calls/day and 7,000/month. Availability depends on the provider and on its coverage. The slower default polling is intentional to conserve the free allowance.
 
-Each response has a hard size cap (8 MB for a day's matches, 4 MB for a match, 12 MB for a league table, 512 KB for a search), well above the real sizes. A bigger or endless response is cut off and never parsed. Names from the feed are always shown as plain text, and crests load only from the feed's own image host over HTTPS.
+1. Create a free account at [SportAPI](https://sportapi.ai/authorize) and create a key in [API keys](https://sportapi.ai/profile?tab=keys).
+2. In your Omarchy terminal run the following (Bash). Paste the key at the hidden prompt, then return to Kickoff and right-click to refresh.
 
-Followed clubs and notification preferences are stored on the widget's entry in `~/.config/omarchy/shell.json`.
+```bash
+bash -c 'umask 077; dir="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/kickoff"; mkdir -p "$dir"; read -rsp "SportAPI key: " key; printf "\n"; [[ "$key" =~ ^[A-Za-z0-9_-]{12,160}$ ]] || exit 1; printf "%s\n" "$key" > "$dir/sportapi.key"; chmod 600 "$dir/sportapi.key"'
+```
+
+The key stays out of shell history, QML, request URLs and the repository. Kickoff reads the local file only when fetching data and sends it as an HTTPS header. Do not paste it into chat or commit it. Replacing the file is sufficient to rotate a key.
+
+The API date calendar is Central European time; Kickoff fetches the necessary calendar days and filters UTC kickoffs to your local date. Previously followed clubs remain in settings and are matched to the new provider only when the name has a unique exact match in loaded clubs. Search includes clubs from fetched fixtures and standings; for another club first open its league table or match. Provider IDs are namespaced, so old IDs cannot accidentally select another club. Crests are omitted until authenticated, bounded image caching is added; the old crest service is not queried with new IDs.
+
+A failed request or invalid response does not become an empty match day. The bar and panel display last successful refresh time/staleness; old rows stop claiming to be live. A quota error pauses automatic requests until the next UTC day. Match statistics and standings depend on provider coverage; missing values are not fabricated.
 
 ## Tests
 
 ```bash
-node --test tests/model.test.js
+./tests/run
 ```
 
 ## Remove

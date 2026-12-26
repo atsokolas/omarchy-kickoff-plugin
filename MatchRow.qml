@@ -16,16 +16,17 @@ Item {
   property var goalFlashIds: ({})
   // Set for rows in the pinned group, which sit under no league header.
   property bool showCompetition: false
+  property bool stale: false
 
   signal clicked()
   signal hovered(bool isHovered)
 
-  readonly property bool live: match && match.state === "live"
+  readonly property bool live: !stale && match && match.state === "live"
   readonly property bool upcoming: match && match.state === "upcoming"
-  readonly property string clock: Model.matchClock(match)
+  readonly property string clock: stale && match && match.state === "live" ? "STALE" : Model.matchClock(match)
   readonly property color clockColor: live ? accent : dim
   readonly property string winner: Model.winnerSide(match)
-  readonly property bool justScored: !!(match && goalFlashIds && goalFlashIds[String(match.id)] !== undefined)
+  readonly property bool justScored: !stale && !!(match && goalFlashIds && goalFlashIds[String(match.id)] !== undefined)
 
   // Pulses when this match scores, then settles into a steady accent tint
   // for as long as the service keeps the goal marked as recent.

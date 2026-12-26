@@ -64,7 +64,7 @@ Panel {
     function onMatchEnded(event) { root.matchEnded(event) }
   }
 
-  readonly property var featuredLeagues: Model.FEATURED_LEAGUES
+  readonly property var featuredLeagues: service.featuredLeagues
   readonly property var dayTally: Model.dayTally(service.visibleLeagues)
   readonly property var cursorMatches: {
     if (tab === "following") return service.followedMatches
@@ -214,6 +214,7 @@ Panel {
   onOpenedChanged: {
     if (!opened) {
       page = "list"
+      if (service.dateKey !== service.todayKey) service.jumpToday()
       return
     }
     cursorActive = false
@@ -306,7 +307,7 @@ Panel {
                 upcomingCount: root.dayTally.upcoming,
                 finishedCount: root.dayTally.finished,
                 seed: service.dateKey
-              })
+              }) + " · " + service.freshness
               color: service.lastError !== "" ? root.urgent : root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.bodySmall
@@ -472,7 +473,7 @@ Panel {
             spacing: Style.space(10)
 
             Column {
-              visible: root.tab === "matches" && service.visibleLeagues.length === 0 && !service.refreshing
+              visible: root.tab === "matches" && service.visibleLeagues.length === 0 && !service.refreshing && service.loadedDateKey === service.dateKey && service.lastError === ""
               width: parent.width
               spacing: Style.space(10)
 
@@ -595,6 +596,7 @@ Panel {
                     accent: root.accent
                     fontFamily: root.fontFamily
                     goalFlashIds: service.goalFlashIds
+                    stale: service.dataStale
                     showCompetition: leagueBlock.league.pinned === true
                     onClicked: root.openMatch(modelData)
                   }
@@ -636,6 +638,7 @@ Panel {
                 accent: root.accent
                 fontFamily: root.fontFamily
                 goalFlashIds: service.goalFlashIds
+                stale: service.dataStale
                 onClicked: root.openMatch(modelData)
               }
             }
@@ -1024,7 +1027,7 @@ Panel {
               }
 
               Button {
-                text: "OPEN MATCH"
+                text: "OPEN SCORE SOURCE"
                 foreground: root.foreground
                 background: "transparent"
                 accent: root.accent
@@ -1087,7 +1090,7 @@ Panel {
             TextField {
               id: searchField
               width: parent.width
-              placeholderText: "Search clubs"
+              placeholderText: "Search loaded clubs"
               foreground: root.foreground
               font.family: root.fontFamily
               onTextChanged: service.requestSearch(text)
