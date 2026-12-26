@@ -107,7 +107,7 @@ The key stays out of shell history, QML, request URLs and the repository. Kickof
 
 The API date calendar is Central European time; Kickoff fetches the necessary calendar days and filters UTC kickoffs to your local date. Previously followed clubs remain in settings and are matched to the new provider only when the name has a unique exact match in loaded clubs. Search includes clubs from fetched fixtures and standings; for another club first open its league table or match. Provider IDs are namespaced, so old IDs cannot accidentally select another club. Crests are omitted until authenticated, bounded image caching is added; the old crest service is not queried with new IDs.
 
-A failed request or invalid response does not become an empty match day. The bar and panel display last successful refresh time/staleness; old rows stop claiming to be live. A quota error pauses automatic requests until the next UTC day. Match statistics and standings depend on provider coverage; missing values are not fabricated.
+A failed request or invalid response does not become an empty match day. The bar and panel display last successful refresh time/staleness; old rows stop claiming to be live. A quota error pauses requests until SportAPI’s stated daily or monthly reset (UTC). If its reset metadata is absent, the plugin conservatively waits until the next calendar month. The free plan has both 1,000 daily and 7,000 monthly requests; local-day fixture refreshes may require two requests. Match statistics and standings depend on provider coverage; missing values are not fabricated.
 
 ## Tests
 

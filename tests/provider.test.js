@@ -65,7 +65,27 @@ test('transport reads a local key via stdin, never from arguments, and refuses t
     r=cp.spawnSync(cmd[0],cmd.slice(1),{env,encoding:'utf8'});assert.equal(r.status,0);assert.deepEqual(JSON.parse(r.stdout),[{success:true,data:[]}]);assert.ok(!r.stdout.includes('SYNTHETIC'))
     fs.writeFileSync(path.join(dir,'curl'),'#!/bin/bash\ncat >/dev/null\necho 429 >&2\nexit 22\n',{mode:0o700})
     r=cp.spawnSync(cmd[0],cmd.slice(1),{env,encoding:'utf8'});assert.equal(r.status,22);assert.match(r.stderr,/429/);assert.equal(P.parseMatches(r.stdout,date).ok,false)
+    fs.writeFileSync(path.join(dir,'curl'),`#!/bin/bash\ncat >/dev/null\n[[ "$*" == *'%header{x-ratelimit-month-reset}'* ]] || exit 99\nprintf "kickoff-http|429||20||0|\\n" >&2\nexit 22\n`,{mode:0o700})
+    r=cp.spawnSync(cmd[0],cmd.slice(1),{env,encoding:'utf8'});assert.equal(r.status,22);assert.equal(P.quotaRetryAt(r.stderr, Date.parse('2026-12-26T12:00:00Z')),Date.parse('2027-01-01T00:00:00Z'))
     fs.writeFileSync(path.join(dir,'curl'),'#!/bin/bash\ncat >/dev/null\nyes x\n',{mode:0o700})
     r=cp.spawnSync(cmd[0],cmd.slice(1),{env,encoding:'utf8',timeout:5000,maxBuffer:1000});assert.notEqual(r.status,0);assert.ok(r.stdout.length<=300)
   } finally {fs.rmSync(dir,{recursive:true,force:true})}
+})
+
+test('quota cooldown follows daily and monthly reset headers independently', () => {
+  const now = Date.parse('2026-12-26T12:00:00Z')
+  const tomorrow = Date.parse('2026-12-27T00:00:00Z')
+  const nextMonth = Date.parse('2027-01-01T00:00:00Z')
+  const daily = 'kickoff-http|429|43200|0|' + tomorrow/1000 + '|120|' + nextMonth/1000
+  const monthly = 'kickoff-http|429|475200|950|' + tomorrow/1000 + '|0|' + nextMonth/1000
+  assert.equal(P.quotaRetryAt(daily, now), tomorrow)
+  assert.equal(P.quotaRetryAt(monthly, now), nextMonth)
+  assert.equal(P.quotaRetryAt(daily+'\n'+monthly, now), nextMonth)
+  assert.equal(P.quotaRetryAt('kickoff-http|429||0|||', now), tomorrow)
+  assert.equal(P.quotaRetryAt('kickoff-http|429||||0|', now), nextMonth)
+  assert.equal(P.quotaRetryAt('kickoff-http|429|||||', now), nextMonth)
+  assert.equal(P.quotaRetryAt('kickoff-http|200||429|0|403|0', now), 0)
+  assert.match(P.feedError(18,'kickoff-http|200||429|0|403|0'), /reach/)
+  assert.equal(P.quotaRetryAt('curl: timeout', now), 0)
+  assert.equal(P.quotaRetryAt('kickoff-http|429|60||||', now), now+60000)
 })

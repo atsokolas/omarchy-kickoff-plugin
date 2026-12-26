@@ -53,7 +53,7 @@ function tableUrls(id) {
 }
 // Read a local 0600 file. Header passes over stdin, not command arguments,
 // and redirects are not followed. All bodies together remain within the cap.
-var FETCH_SCRIPT = 'set -o pipefail; keyfile="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/kickoff/sportapi.key"; ' + 'key=""; [ -r "$keyfile" ] && { IFS= read -r key < "$keyfile" || :; }; ' + '[[ "$key" =~ ^[A-Za-z0-9_-]{12,160}$ ]] || exit 78; ' + 'timeout="$1"; cap="$2"; shift 2; printf "["; sep=""; ' + 'for url in "$@"; do printf "%s" "$sep"; ' + 'printf "X-Api-Key: %s\\n" "$key" | curl -fsS --max-time "$timeout" --max-filesize "$cap" --header @- -H "Accept: application/json" --write-out "%{stderr}%{http_code}\\n" -- "$url" | head -c "$((cap+1))" || exit $?; ' + 'sep=","; done; printf "]"';
+var FETCH_SCRIPT = 'set -o pipefail; keyfile="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/kickoff/sportapi.key"; ' + 'key=""; [ -r "$keyfile" ] && { IFS= read -r key < "$keyfile" || :; }; ' + '[[ "$key" =~ ^[A-Za-z0-9_-]{12,160}$ ]] || exit 78; ' + 'timeout="$1"; cap="$2"; shift 2; printf "["; sep=""; ' + 'for url in "$@"; do printf "%s" "$sep"; ' + 'printf "X-Api-Key: %s\\n" "$key" | curl -fsS --max-time "$timeout" --max-filesize "$cap" --header @- -H "Accept: application/json" --write-out "%{stderr}kickoff-http|%{http_code}|%header{retry-after}|%header{x-ratelimit-remaining}|%header{x-ratelimit-reset}|%header{x-ratelimit-month-remaining}|%header{x-ratelimit-month-reset}\\n" -- "$url" | head -c "$((cap+1))" || exit $?; ' + 'sep=","; done; printf "]"';
 function command(urls, timeout, cap) {
     if (!urls.length || urls.some(function (u) {
         return !/^https:\/\/sportapi\.ai\/api\/(?:fixtures\/(?:date\/\d{4}-\d{2}-\d{2}|\d{1,12}(?:\/stats)?)|standings\/(?:leagues|\d{1,12}))$/.test(u);
@@ -325,14 +325,44 @@ function search(teams, query) {
         return String(t.name).toLowerCase().indexOf(q) >= 0;
     }).slice(0, 30);
 }
+// The provider documents Retry-After in seconds and separate UTC resets.
+// A 429 without usable metadata must not assume that tomorrow restores
+// the monthly budget. Missing metadata is deliberately conservative.
+function hasHttpStatus(stderr, code) {
+    return new RegExp("^(?:kickoff-http\\|" + code + "\\||" + code + "$|curl: \\(22\\) The requested URL returned error: " + code + "$)", "m").test(String(stderr || ""));
+}
+function quotaRetryAt(stderr, now) {
+    var lines = String(stderr || "").split("\n");
+    var retry = 0, saw429 = false;
+    var date = new Date(now);
+    var tomorrow = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+    var nextMonth = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
+    function reset(value, relative) {
+        if (!/^\d+$/.test(value || ""))
+            return 0;
+        var time = Number(value) * 1000 + (relative ? now : 0);
+        return time > now && time <= now + 32 * 86400000 ? time : 0;
+    }
+    for (var i = 0; i < lines.length; i++) {
+        var fields = lines[i].trim().split("|");
+        if (fields[0] !== "kickoff-http" || fields[1] !== "429")
+            continue;
+        saw429 = true;
+        var wait = reset(fields[2], true);
+        var day = fields[3] === "0" ? (reset(fields[4], false) || tomorrow) : 0;
+        var month = fields[5] === "0" ? (reset(fields[6], false) || nextMonth) : 0;
+        retry = Math.max(retry, wait, day, month);
+    }
+    return retry || (saw429 || hasHttpStatus(stderr, 429) ? nextMonth : 0);
+}
 function feedError(code, stderr) {
     if (code === MISSING_KEY)
         return "Set up a free SportAPI key (see README)";
     if (code === 63)
         return "The score feed sent too much";
-    if (/\b429\b/.test(stderr))
+    if (hasHttpStatus(stderr, 429))
         return "SportAPI quota exhausted; retry after reset";
-    if (/\b401\b|\b403\b/.test(stderr))
+    if ((hasHttpStatus(stderr, 401) || hasHttpStatus(stderr, 403)))
         return "SportAPI denied access; check your key";
     return "Could not reach SportAPI";
 }
@@ -357,5 +387,6 @@ if (typeof module !== "undefined")
         addTeams: addTeams,
         resolveFollowed: resolveFollowed,
         search: search,
-        feedError: feedError
+        feedError: feedError,
+        quotaRetryAt: quotaRetryAt
     };

@@ -151,7 +151,7 @@ Item {
     loadedDateKey = requestDateKey
     lastUpdated = new Date()
     clockNow = Date.now()
-    lastError = ""
+    if (Date.now() >= retryAfterMs) lastError = ""
     if (!catalogLoaded && !catalogProcess.running) loadCatalog()
     finishMatches()
   }
@@ -165,6 +165,7 @@ Item {
   }
 
   function loadCatalog() {
+    if (Date.now() < retryAfterMs) return
     _catalogOutput = ""
     _catalogErr = ""
     catalogProcess.command = Provider.command([Provider.CATALOG_URL], 15, 1024 * 1024)
@@ -303,11 +304,13 @@ Item {
   }
 
   function feedError(code, stderr) {
-    if (/\b429\b/.test(stderr)) {
-      var now = new Date()
-      retryAfterMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()+1)
+    var error = Provider.feedError(code, stderr)
+    var retry = Provider.quotaRetryAt(stderr, Date.now())
+    if (retry > 0) {
+      retryAfterMs = Math.max(retryAfterMs, retry)
+      lastError = error
     }
-    return Provider.feedError(code, stderr)
+    return error
   }
 
   function openMatch(matchId) {
@@ -320,7 +323,8 @@ Item {
     stderr: StdioCollector { waitForEnd: true; onStreamFinished: root._matchesErr = text }
     onExited: function(code) {
       if (code !== 0) {
-        if (root.requestDateKey === root.dateKey) root.lastError = root.feedError(code, root._matchesErr)
+        var error = root.feedError(code, root._matchesErr)
+        if (root.requestDateKey === root.dateKey) root.lastError = error
         root.finishMatches()
         return
       }
@@ -345,8 +349,9 @@ Item {
     stderr: StdioCollector { waitForEnd: true; onStreamFinished: root._detailErr = text }
     onExited: function(code) {
       root.detailLoading = false
+      var error = code !== 0 ? root.feedError(code, root._detailErr) : ""
       if (root.detailWantedId !== root.detailRequestId) { Qt.callLater(function(){root.loadMatch(root.detailWantedId)}); return }
-      if (code !== 0) { root.detailError = root.feedError(code, root._detailErr); return }
+      if (error) { root.detailError = error; return }
       root.applyDetails(root._detailOutput)
     }
   }
@@ -369,8 +374,9 @@ Item {
     stderr: StdioCollector { waitForEnd: true; onStreamFinished: root._tableErr = text }
     onExited: function(code) {
       root.tableLoading = false
+      var error = code !== 0 ? root.feedError(code, root._tableErr) : ""
       if (root.tableLeagueId !== root.tableRequestId) { Qt.callLater(function(){root.loadTable(root.tableLeagueId)}); return }
-      if (code !== 0) { root.tableError = root.feedError(code, root._tableErr); return }
+      if (error) { root.tableError = error; return }
       root.applyTable(root._tableOutput)
     }
   }
