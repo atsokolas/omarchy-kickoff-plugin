@@ -156,6 +156,7 @@ Panel {
     if (!match || !match.id) return
     selectedMatchId = String(match.id)
     page = "match"
+    if (match.state === "hidden") service.reveal(match.id)
     service.loadMatch(match.id)
     if (detailFlick) detailFlick.contentY = 0
   }
@@ -166,6 +167,10 @@ Panel {
 
   function toggleNotify() {
     persistSettings({ notify: !service.notify })
+  }
+
+  function toggleSpoilerFree() {
+    persistSettings({ spoilerFree: !service.spoilerFree })
   }
 
   function toggleAllCompetitions() {
@@ -214,6 +219,8 @@ Panel {
   onOpenedChanged: {
     if (!opened) {
       page = "list"
+      // The bar follows the day on show, so never leave it on another one.
+      if (service.dateKey !== service.todayKey) service.jumpToday()
       return
     }
     cursorActive = false
@@ -301,6 +308,7 @@ Panel {
               width: parent.width
               text: Model.heroLine({
                 error: service.lastError,
+                staleMinutes: service.staleMinutes,
                 refreshing: service.refreshing,
                 liveCount: root.dayTally.live,
                 upcomingCount: root.dayTally.upcoming,
@@ -602,11 +610,51 @@ Panel {
               wrapMode: Text.WordWrap
             }
 
+            Repeater {
+              model: root.tab === "following" ? service.followedTeams : []
+              delegate: Row {
+                required property var modelData
+                width: listColumn.width
+                height: Style.space(24)
+                spacing: Style.space(8)
+
+                Image {
+                  width: Style.space(18)
+                  height: Style.space(18)
+                  anchors.verticalCenter: parent.verticalCenter
+                  source: modelData.logo
+                  sourceSize.width: 64
+                  sourceSize.height: 64
+                  fillMode: Image.PreserveAspectFit
+                  asynchronous: true
+                }
+
+                Text {
+                  textFormat: Text.PlainText
+                  text: modelData.name
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  font.bold: true
+                  anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                  textFormat: Text.PlainText
+                  text: service.clubs[modelData.id] ? service.clubs[modelData.id].standing : ""
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                  anchors.verticalCenter: parent.verticalCenter
+                }
+              }
+            }
+
             Text {
               textFormat: Text.PlainText
               visible: root.tab === "following" && service.followedTeams.length > 0 && service.followedMatches.length === 0
               width: parent.width
-              text: "None of your teams play on this date."
+              text: "Your clubs don't play on this date."
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.body
@@ -626,6 +674,65 @@ Panel {
                 fontFamily: root.fontFamily
                 goalFlashIds: service.goalFlashIds
                 onClicked: root.openMatch(modelData)
+              }
+            }
+
+            PanelSectionHeader {
+              visible: root.tab === "following" && service.fixtures.length > 0
+              text: "NEXT UP"
+              foreground: root.foreground
+              fontFamily: root.fontFamily
+            }
+
+            Repeater {
+              model: root.tab === "following" ? service.fixtures.slice(0, 8) : []
+              delegate: Item {
+                id: fixture
+                required property var modelData
+                width: listColumn.width
+                height: Style.space(38)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: Math.min(8, Style.cornerRadius)
+                  color: fixtureMouse.containsMouse ? Style.hoverFillFor(root.foreground, root.accent) : "transparent"
+                }
+
+                Column {
+                  anchors.left: parent.left
+                  anchors.right: parent.right
+                  anchors.margins: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  spacing: Style.space(2)
+
+                  Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    text: Model.matchTitle(fixture.modelData)
+                    color: root.foreground
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                    elide: Text.ElideRight
+                  }
+
+                  Text {
+                    textFormat: Text.PlainText
+                    width: parent.width
+                    text: [Model.whenLabel(fixture.modelData.timeTS, service.now.getTime()), fixture.modelData.leagueName, fixture.modelData.channels].filter(String).join(" · ")
+                    color: root.dim
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    elide: Text.ElideRight
+                  }
+                }
+
+                MouseArea {
+                  id: fixtureMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.openMatch(fixture.modelData)
+                }
               }
             }
 
@@ -704,6 +811,7 @@ Panel {
                 delegate: Column {
                   id: standing
                   required property var modelData
+                  readonly property bool mine: Model.isFollowed(service.followedTeams, modelData.id)
                   width: listColumn.width
 
                   Text {
@@ -744,9 +852,10 @@ Panel {
                       textFormat: Text.PlainText
                       width: parent.width - Style.space(161)
                       text: standing.modelData.name
-                      color: root.foreground
+                      color: standing.mine ? root.accent : root.foreground
                       font.family: root.fontFamily
                       font.pixelSize: Style.font.body
+                      font.bold: standing.mine
                       elide: Text.ElideRight
                       anchors.verticalCenter: parent.verticalCenter
                     }
@@ -1064,12 +1173,23 @@ Panel {
             Toggle {
               width: parent.width
               label: "Goal notifications"
-              description: "Toast when a followed club scores."
+              description: "Goals in your clubs' matches, and a quiet note on the morning of one."
               checked: service.notify
               foreground: root.foreground
               accent: root.accent
               fontFamily: root.fontFamily
               onClicked: root.toggleNotify()
+            }
+
+            Toggle {
+              width: parent.width
+              label: "Spoiler-free"
+              description: "Keep your clubs' scores and goal alerts hidden until you open the match."
+              checked: service.spoilerFree
+              foreground: root.foreground
+              accent: root.accent
+              fontFamily: root.fontFamily
+              onClicked: root.toggleSpoilerFree()
             }
 
             Toggle {

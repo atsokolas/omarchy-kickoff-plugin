@@ -148,7 +148,7 @@ test("parseSearch keeps football clubs and tells namesakes apart", () => {
 
 function standing(name, rank, points) {
   const stats = { rank, points, gamesPlayed: 16, pointDifferential: 14 }
-  return { team: { shortDisplayName: name }, note: { color: "##81D6AC" }, stats: Object.keys(stats).map(k => ({ name: k, value: stats[k] })) }
+  return { team: { id: "359", shortDisplayName: name }, note: { color: "##81D6AC" }, stats: Object.keys(stats).map(k => ({ name: k, value: stats[k] })) }
 }
 
 test("parseTable reads the standings in rank order", () => {
@@ -156,7 +156,7 @@ test("parseTable reads the standings in rank order", () => {
     { name: "2026-27 Premier League", standings: { entries: [standing("Man City", 2, 35), standing("Arsenal", 1, 37)] } }
   ] }))
   assert.equal(table.ok, true)
-  assert.deepEqual(table.rows[0], { heading: "", pos: 1, name: "Arsenal", played: 16, gd: 14, pts: 37, qualColor: "#81D6AC" })
+  assert.deepEqual(table.rows[0], { heading: "", pos: 1, id: "359", name: "Arsenal", played: 16, gd: 14, pts: 37, qualColor: "#81D6AC" })
   assert.equal(table.rows[1].name, "Man City")
   assert.equal(Model.parseTable("{}").ok, false)
 })
@@ -195,12 +195,10 @@ test("penalties and red cards are marked, shoot-out kicks are not goals", () => 
   assert.equal(Model.normalizeEvent(event("substitution"), "1"), null)
 })
 
-test("toastCommand identifies as Kickoff and guards leading dashes", () => {
-  const command = Model.toastCommand("-Liverpool score", "Premier League", 9)
-  assert.equal(command[0], "omarchy-notification-send")
-  assert.ok(command.indexOf("Kickoff") !== -1)
-  assert.ok(command.some(part => String(part).indexOf("\u2060") === 0))
-  assert.ok(command.indexOf("-r") !== -1)
+test("toasts identify as Kickoff, guard leading dashes, and can be quiet", () => {
+  const command = Model.toastCommand({ headline: "-Liverpool score", description: "Premier League" })
+  assert.deepEqual(command, ["omarchy-notification-send", "--app-name", "Kickoff", "-g", "⚽", "-u", "normal", "\u2060-Liverpool score", "Premier League"])
+  assert.equal(Model.toastCommand({ quiet: true, headline: "a", description: "b" })[6], "low")
 })
 
 test("winnerSide marks the leader in live and finished games only", () => {
@@ -314,11 +312,11 @@ test("demoGoalEvent awards the goal to whoever is behind", () => {
   assert.ok(Model.goalCaption(fallback).length > 0)
 })
 
-test("celebrationLine is stable per goal and cycles through the shouts", () => {
-  assert.equal(Model.celebrationLine(3), Model.celebrationLine(3))
-  const shouts = new Set([0, 1, 2, 3, 4, 5].map(n => Model.celebrationLine(n)))
+test("celebrationLine cycles through the shouts, and stays quiet when conceding", () => {
+  const shouts = new Set([0, 1, 2, 3, 4, 5].map(n => Model.celebrationLine({}, n)))
   assert.equal(shouts.size, 6)
-  assert.equal(Model.celebrationLine(6), Model.celebrationLine(0))
+  assert.equal(Model.celebrationLine({}, 6), Model.celebrationLine({}, 0))
+  assert.ok(!shouts.has(Model.celebrationLine({ conceded: true }, 0)))
 })
 
 const DAY = () => ([
@@ -425,8 +423,107 @@ test("demoFullTimeEvent ends whatever is on screen, or a made-up match", () => {
 })
 
 test("the theme's accent and red are read from colors.toml", () => {
-  const c = Model.parseColors('accent = "#7AA2F7"\nforeground = "#a9b1d6"\nred = "#f7768e"\n')
-  assert.deepEqual(c, { foreground: "#a9b1d6", accent: "#7aa2f7", red: "#f7768e" })
+  const c = Model.parseColors('accent = "#7AA2F7"\nforeground = "#a9b1d6"\nbackground = "#1a1b26"\nred = "#f7768e"\n')
+  assert.deepEqual(c, { foreground: "#a9b1d6", background: "#1a1b26", accent: "#7aa2f7", red: "#f7768e" })
   assert.equal(Model.parseColors('foreground = "#a9b1d6"').accent, "#a9b1d6")
   assert.equal(Model.parseColors(""), null)
+})
+
+const NOON = new Date(2026, 11, 29, 12, 0).getTime()
+const HOUR = 3600000
+function fixture(id, hoursAway, extra) {
+  return Object.assign({ id, state: "upcoming", timeTS: NOON + hoursAway * HOUR, channels: "", goals: [],
+    home: { id: "368", name: "Everton", form: "", score: null }, away: { id: "382", name: "Man City", form: "", score: null } }, extra)
+}
+
+test("the bar names the next match when nothing is on", () => {
+  const next = fixture("1", 3)
+  assert.equal(Model.barHeadline([], [{ id: "382" }], next, NOON).text, "Everton vs Man City · 15:00")
+  assert.equal(Model.barHeadline([], [{ id: "382" }], undefined, NOON).text, "Kickoff")
+})
+
+test("whenLabel counts down the last hour and names the day beyond today", () => {
+  const at = hours => Model.whenLabel(NOON + hours * HOUR, NOON)
+  assert.equal(at(-0.1), "any moment")
+  assert.equal(at(0.7), "in 42m")
+  assert.equal(at(3), "15:00")
+  assert.equal(at(24), "Wed 12:00")
+  assert.equal(at(24 * 9), "7 Jan 12:00")
+})
+
+test("upcomingMatches lists each match once, and trusts the first copy", () => {
+  const list = Model.upcomingMatches([fixture("live", 0, { state: "live" }), fixture("b", 30), fixture("a", 2), fixture("live", 0), fixture("a", 2), fixture("old", -5)], NOON)
+  assert.deepEqual(list.map(m => m.id), ["a", "b"])
+})
+
+test("parseFixtures reads a club's place and what it has left", () => {
+  const event = { league: { id: "700", shortName: "Premier League" }, competitions: [Object.assign(competition("pre", 0, 0, "12/29"), {
+    broadcasts: [{ media: { shortName: "USA Net" } }, { media: { shortName: "Universo" } }] })] }
+  const club = Model.parseFixtures(JSON.stringify({ team: { standingSummary: "2nd in English Premier League" }, events: [event] }))
+  assert.equal(club.standing, "2nd in English Premier League")
+  assert.equal(club.matches[0].channels, "USA Net, Universo")
+  assert.equal(club.matches[0].leagueName, "Premier League")
+  assert.equal(Model.parseFixtures("{}"), null)
+})
+
+test("a goal names its scorer once the feed has caught up with the score", () => {
+  const goal = (player, extra) => Object.assign({ scoringPlay: true, team: { id: "359" }, clock: { displayValue: "67'" }, athletesInvolved: [{ displayName: player }] }, extra)
+  const snapshot = (score, details) => Model.scoreSnapshot([{ matches: [Model.normalizeMatch(Object.assign(competition("in", score, 0, "67'"), { details }), PREMIER_LEAGUE)] }])
+  const scored = details => Model.goalEvents(snapshot(0, []), snapshot(1, details), [{ id: "359" }])[0]
+  assert.equal(scored([goal("Saka")]).description, "Saka 67' · Premier League")
+  assert.equal(Model.goalCaption(scored([goal("Saka")])), "Saka 67' · Arsenal 1-0")
+  assert.equal(scored([goal("Saka", { penaltyKick: true })]).scorer, "Saka (pen) 67'")
+  assert.equal(scored([]).description, "Arsenal · Premier League")
+  assert.equal(scored([]).conceded, false)
+  assert.equal(Model.goalEvents(snapshot(0, []), snapshot(1, []), [{ id: "363" }])[0].conceded, true)
+})
+
+test("a goal wears the club's colour only where it can be read", () => {
+  const palette = { foreground: "#eeeeee", background: "#101010", accent: "#ffaa00" }
+  assert.equal(Model.celebrationColor({ colors: ["#99c5ea", "#000000"] }, palette), "#99c5ea")
+  assert.equal(Model.celebrationColor({ colors: ["#000000", "#ffffff"] }, palette), "#ffffff")
+  assert.equal(Model.celebrationColor({ colors: ["#000000"] }, palette), "#ffaa00")
+  assert.equal(Model.celebrationColor({ colors: ["#99c5ea"], conceded: true }, palette), "#eeeeee")
+  // A colour that is not a colour never reaches the bar.
+  const odd = competition("in", 0, 0, "1'")
+  odd.competitors[0].team.color = "red;"
+  assert.deepEqual(Model.normalizeMatch(odd, PREMIER_LEAGUE).home.colors, [])
+})
+
+test("an old live score says how old it is", () => {
+  const live = [{ matches: [Model.normalizeMatch(competition("in", 1, 0, "67'"), PREMIER_LEAGUE)] }]
+  const stale = Model.barHeadline(live, [], undefined, NOON, 4)
+  assert.equal(stale.text, "Arsenal 1-0 Chelsea  67' · 4m old")
+  assert.equal(stale.live, false)
+  assert.equal(Model.staleMinutes(NOON, NOON + 60000, 20000), 0)
+  assert.equal(Model.staleMinutes(NOON, NOON + 4 * 60000, 20000), 4)
+  assert.equal(Model.staleMinutes(0, NOON, 20000), 0)
+  assert.equal(Model.heroLine({ error: "Could not reach the score feed", staleMinutes: 4 }), "Could not reach the score feed · 4m old")
+})
+
+test("spoiler-free keeps a followed club's result from everything until it is opened", () => {
+  const day = score => [{ id: "700", name: "Premier League", matches: [Model.normalizeMatch(competition("in", score, 0, "67'"), PREMIER_LEAGUE)] }]
+  const mine = [{ id: "359" }]
+  const hide = (score, revealed) => Model.hideSpoilers(day(score), mine, revealed || {})
+  const match = hide(2)[0].matches[0]
+  assert.equal(match.home.score, null)
+  assert.equal(Model.scoreLabel(match), "-")
+  assert.equal(Model.matchClock(match), "Hidden")
+  assert.equal(Model.winnerSide(match), "")
+  assert.equal(Model.barHeadline(hide(2), mine).text, "Kickoff")
+  assert.deepEqual(Model.goalEvents(Model.scoreSnapshot(hide(0)), Model.scoreSnapshot(hide(1)), mine), [])
+  // Opening it shows the score without pretending the goals just went in.
+  assert.equal(hide(2, { 1: true })[0].matches[0].home.score, 2)
+  assert.deepEqual(Model.goalEvents(Model.scoreSnapshot(hide(2)), Model.scoreSnapshot(hide(2, { 1: true })), mine), [])
+  // Other clubs' matches are left alone.
+  assert.equal(Model.hideSpoilers(day(2), [{ id: "5" }], {})[0].matches[0].home.score, 2)
+})
+
+test("the matchday note waits for morning and covers today only", () => {
+  const today = fixture("1", 3, { channels: "USA Net" })
+  today.home.form = "LLWLD"
+  today.away.form = "WWWDL"
+  const notes = Model.matchdayBriefings([today, fixture("2", 30)], NOON)
+  assert.deepEqual(notes, [{ quiet: true, headline: "Matchday · Everton vs Man City", description: "15:00 · USA Net · Everton LLWLD · Man City WWWDL" }])
+  assert.deepEqual(Model.matchdayBriefings([today], NOON - 6 * HOUR), [])
 })

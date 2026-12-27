@@ -17,13 +17,12 @@ var APP_NAME = "Kickoff"
 var FEED_LIMITS = {
   matches: 32 * 1024 * 1024,
   details: 4 * 1024 * 1024,
+  fixtures: 4 * 1024 * 1024,
   league: 2 * 1024 * 1024,
   search: 512 * 1024
 }
 // curl's exit code when --max-filesize refuses a declared length.
 var FEED_TOO_LARGE_EXIT = 63
-var toastReplaceWindowMs = 10 * 60 * 1000
-var toastAppName = APP_NAME
 
 // `slug` names the league in the table URL; `crest` is its logo's number.
 // Neither is on the day's scoreboard, so both live here.
@@ -71,6 +70,9 @@ function shiftDateKey(key, days) {
   return dateKeyFromDate(d)
 }
 
+var DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+var MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
 function dateHeading(key, todayKey) {
   var current = String(key || "")
   var today = String(todayKey || "")
@@ -79,9 +81,7 @@ function dateHeading(key, todayKey) {
   if (current && current === shiftDateKey(today, 1)) return "Tomorrow"
   var d = parseDateKey(current)
   if (!d) return current
-  var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-  var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-  return days[d.getDay()] + " " + d.getDate() + " " + months[d.getMonth()]
+  return DAY_NAMES[d.getDay()] + " " + d.getDate() + " " + MONTH_NAMES[d.getMonth()]
 }
 
 function matchesUrl(dateKey) {
@@ -90,6 +90,10 @@ function matchesUrl(dateKey) {
 
 function matchDetailsUrl(matchId) {
   return SOCCER_BASE + "/summary?event=" + encodeURIComponent(String(matchId || ""))
+}
+
+function fixturesUrl(teamId) {
+  return SOCCER_BASE + "/teams/" + encodeURIComponent(String(teamId || "")) + "/schedule?fixture=true"
 }
 
 function leagueUrl(leagueId) {
@@ -145,25 +149,15 @@ function notificationText(text) {
   return value.charAt(0) === "-" ? "\u2060" + value : value
 }
 
-function toastCommand(headline, description, replaceId) {
-  var command = [
+function toastCommand(toast) {
+  return [
     "omarchy-notification-send",
-    "--app-name", toastAppName,
+    "--app-name", APP_NAME,
     "-g", SOCCER_GLYPH,
-    "-u", "normal",
-    notificationText(headline)
+    "-u", toast.quiet ? "low" : "normal",
+    notificationText(toast.headline),
+    notificationText(toast.description)
   ]
-  if (String(description || "") !== "") command.push(notificationText(description))
-  command.push("-p")
-  var id = Number(replaceId || 0)
-  if (isFinite(id) && id > 0) command.push("-r", String(id))
-  return command
-}
-
-function replaceableToastId(id, atMs, nowMs) {
-  var value = Number(id || 0)
-  if (!isFinite(value) || value <= 0) return 0
-  return Number(nowMs) - Number(atMs || 0) > toastReplaceWindowMs ? 0 : value
 }
 
 function parseJson(raw, maxBytes) {
@@ -178,6 +172,10 @@ function parseJson(raw, maxBytes) {
   }
 }
 
+function isHex(value) {
+  return /^[0-9a-fA-F]{6}$/.test(String(value || ""))
+}
+
 // A side of a match, as both the scoreboard and the match page send it.
 function teamRef(raw, state) {
   var side = raw || {}
@@ -189,6 +187,8 @@ function teamRef(raw, state) {
     id: String(team.id || ""),
     name: String(team.shortDisplayName || team.displayName || ""),
     logo: crestUrl(logo),
+    colors: [team.color, team.alternateColor].filter(isHex).map(function (hex) { return "#" + hex }),
+    form: String(side.form || ""),
     score: isNaN(score) ? null : score
   }
 }
@@ -213,6 +213,30 @@ function matchState(status) {
   return "upcoming"
 }
 
+// Goals in the order they went in. An own goal counts for, and carries the id
+// of, the club it was given to.
+function goalsOf(details) {
+  return (details || [])
+    .filter(function (detail) { return detail.scoringPlay && !detail.shootout })
+    .map(function (detail) {
+      var player = (detail.athletesInvolved && detail.athletesInvolved[0]) || {}
+      return {
+        teamId: String((detail.team && detail.team.id) || ""),
+        label: String(player.displayName || "") + (detail.ownGoal ? " OG" : detail.penaltyKick ? " (pen)" : ""),
+        clock: String((detail.clock && detail.clock.displayValue) || "")
+      }
+    })
+}
+
+// The scoreboard lists names by market, a club's schedule one per channel.
+function channelsOf(broadcasts) {
+  var names = []
+  ;(broadcasts || []).forEach(function (b) {
+    names = names.concat(b.names || (b.media && b.media.shortName) || [])
+  })
+  return names.join(", ")
+}
+
 // The scoreboard and the match page wrap the same competition record.
 function normalizeMatch(competition, league) {
   var c = competition || {}
@@ -225,6 +249,8 @@ function normalizeMatch(competition, league) {
     utcTime: String(c.date || ""),
     home: teamRef(sideOf(c.competitors, "home"), state),
     away: teamRef(sideOf(c.competitors, "away"), state),
+    goals: goalsOf(c.details),
+    channels: channelsOf(c.broadcasts),
     state: state,
     // "67'", "HT", "FT", "Postponed"
     statusText: String((c.status && c.status.type && c.status.type.shortDetail) || "")
@@ -256,6 +282,98 @@ function parseMatches(raw) {
     byId[league.id].matches.push(normalizeMatch(competition, league))
   })
   return { ok: true, error: "", leagues: leagues }
+}
+
+// A followed club's place in its league and the matches it has left.
+function parseFixtures(raw) {
+  var parsed = parseJson(raw, FEED_LIMITS.fixtures)
+  if (!parsed.ok || !parsed.value || !Array.isArray(parsed.value.events)) return null
+  return {
+    standing: String((parsed.value.team && parsed.value.team.standingSummary) || ""),
+    matches: parsed.value.events.map(function (event) {
+      var league = event.league || {}
+      var featured = featuredLeague(league.id)
+      return normalizeMatch(event.competitions && event.competitions[0], {
+        id: String(league.id || ""),
+        name: featured ? featured.name : String(league.shortName || league.name || "")
+      })
+    })
+  }
+}
+
+// What is still to be played, soonest first, each match once: the day's
+// scoreboard and both clubs' schedules can all carry the same one. The first
+// copy speaks for the match, so pass the scoreboard's, the freshest, first.
+// A late kickoff keeps its place for a while.
+var LATE_KICKOFF_MS = 30 * 60 * 1000
+
+function upcomingMatches(matches, nowMs) {
+  var seen = {}
+  return matches
+    .filter(function (match) {
+      var first = !seen[match.id]
+      seen[match.id] = true
+      return first && match.state === "upcoming" && match.timeTS >= nowMs - LATE_KICKOFF_MS
+    })
+    .sort(compareMatches)
+}
+
+// "in 43m", "14:15", "Tue 14:15", "2 Jan 14:15"
+function whenLabel(timeTS, nowMs) {
+  var minutes = Math.ceil((timeTS - nowMs) / 60000)
+  if (minutes <= 0) return "any moment"
+  if (minutes <= 60) return "in " + minutes + "m"
+  var kickoff = new Date(timeTS)
+  var now = new Date(nowMs)
+  var days = Math.round((new Date(kickoff).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000)
+  if (days === 0) return kickoffLabel(timeTS)
+  var day = days < 7 ? DAY_NAMES[kickoff.getDay()] : kickoff.getDate() + " " + MONTH_NAMES[kickoff.getMonth()]
+  return day + " " + kickoffLabel(timeTS)
+}
+
+function matchTitle(match) {
+  return match.home.name + " vs " + match.away.name
+}
+
+// ---- Spoilers ---------------------------------------------------------
+// Takes the result out of followed clubs' matches until they are opened.
+// Applied to the day before anything reads it, so the bar, the toasts and the
+// panel cannot give away what they were never told.
+function hideSpoilers(leagues, followed, revealedIds) {
+  return leagues.map(function (league) {
+    return Object.assign({}, league, { matches: league.matches.map(function (match) {
+      var played = match.state === "live" || match.state === "finished"
+      if (!played || revealedIds[match.id] || !involvedFollowed(match, followed)) return match
+      return Object.assign({}, match, {
+        state: "hidden",
+        statusText: "Hidden",
+        goals: [],
+        home: Object.assign({}, match.home, { score: null, form: "" }),
+        away: Object.assign({}, match.away, { score: null, form: "" })
+      })
+    }) })
+  })
+}
+
+// ---- Matchday ---------------------------------------------------------
+
+var BRIEFING_HOUR = 8
+
+function matchdayBriefings(matches, nowMs) {
+  var now = new Date(nowMs)
+  if (now.getHours() < BRIEFING_HOUR) return []
+  return upcomingMatches(matches, nowMs)
+    .filter(function (match) { return dateKeyFromDate(new Date(match.timeTS)) === dateKeyFromDate(now) })
+    .map(function (match) {
+      var form = [match.home, match.away]
+        .filter(function (team) { return team.form !== "" })
+        .map(function (team) { return team.name + " " + team.form })
+      return {
+        quiet: true,
+        headline: "Matchday · " + matchTitle(match),
+        description: [kickoffLabel(match.timeTS), match.channels].concat(form).filter(String).join(" · ")
+      }
+    })
 }
 
 function flattenMatches(leagues) {
@@ -390,7 +508,7 @@ var PINNED_LEAGUE_NAME = "YOUR CLUBS"
 
 function matchOrderRank(match) {
   var state = match ? match.state : ""
-  if (state === "live") return 0
+  if (state === "live" || state === "hidden") return 0
   if (state === "upcoming") return 1
   if (state === "finished") return 2
   return 3
@@ -462,6 +580,7 @@ function liveMatches(leagues) {
 
 function matchClock(match) {
   if (!match) return ""
+  if (match.state === "hidden") return match.statusText
   if (match.state === "cancelled") return match.statusText || "PP"
   if (match.state === "finished") return match.statusText || "FT"
   if (match.state === "live") return match.statusText || "LIVE"
@@ -488,40 +607,33 @@ function compactScore(match) {
   return "vs"
 }
 
-function barHeadline(leagues, followed) {
-  var matches = flattenMatches(leagues)
-  var followedList = parseIdList(followed)
-  var liveFollowed = []
-  var liveAll = []
-  var nextFollowed = null
-  for (var i = 0; i < matches.length; i++) {
-    var m = matches[i]
-    var mine = involvedFollowed(m, followedList)
-    if (m.state === "live") {
-      liveAll.push(m)
-      if (mine) liveFollowed.push(m)
-    } else if (m.state === "upcoming" && mine) {
-      if (!nextFollowed || Number(m.timeTS || 0) < Number(nextFollowed.timeTS || 0)) nextFollowed = m
-    }
+// What the bar says: the live score, else the next match, else its name.
+// `next` is the followed clubs' next match. A live score the feed has stopped
+// confirming carries its age instead of passing for current.
+function barHeadline(leagues, followed, next, nowMs, staleMinutes) {
+  var live = liveMatches(leagues)
+  var mine = followingMatches(live.length ? [{ matches: live }] : [], followed)
+  var shown = parseIdList(followed).length ? mine : live
+
+  function liveText(text) {
+    return staleMinutes ? { text: text + " · " + staleMinutes + "m old", live: false } : { text: text, live: true }
   }
 
-  function line(match) {
-    return match.home.name + " " + compactScore(match) + " " + match.away.name + "  " + matchClock(match)
+  if (shown.length === 1) {
+    var match = shown[0]
+    return liveText(match.home.name + " " + compactScore(match) + " " + match.away.name + "  " + matchClock(match))
   }
+  if (shown.length > 1) return liveText("LIVE " + shown.length)
+  if (next) return { text: matchTitle(next) + " · " + whenLabel(next.timeTS, nowMs), live: false }
+  if (live.length) return liveText("LIVE " + live.length)
+  return { text: APP_NAME, live: false }
+}
 
-  if (liveFollowed.length === 1)
-    return { text: line(liveFollowed[0]), live: true, count: 1, matchId: liveFollowed[0].id }
-  if (liveFollowed.length > 1)
-    return { text: "LIVE " + liveFollowed.length, live: true, count: liveFollowed.length, matchId: liveFollowed[0].id }
-  if (followedList.length === 0 && liveAll.length === 1)
-    return { text: line(liveAll[0]), live: true, count: 1, matchId: liveAll[0].id }
-  if (followedList.length === 0 && liveAll.length > 1)
-    return { text: "LIVE " + liveAll.length, live: true, count: liveAll.length, matchId: liveAll[0].id }
-  if (nextFollowed)
-    return { text: nextFollowed.home.name + " vs " + nextFollowed.away.name + "  " + kickoffLabel(nextFollowed.utcTime), live: false, count: 0, matchId: nextFollowed.id }
-  if (liveAll.length)
-    return { text: "LIVE " + liveAll.length, live: true, count: liveAll.length, matchId: liveAll[0].id }
-  return { text: APP_NAME, live: false, count: 0, matchId: "" }
+// Minutes since the scores last arrived, or 0 while they are fresh enough to
+// trust: a few missed polls is a hiccup, not a stale score.
+function staleMinutes(updatedMs, nowMs, pollMs) {
+  var age = nowMs - updatedMs
+  return updatedMs > 0 && age > pollMs * 4 ? Math.max(1, Math.round(age / 60000)) : 0
 }
 
 function scoreSnapshot(leagues) {
@@ -529,6 +641,8 @@ function scoreSnapshot(leagues) {
   var matches = flattenMatches(leagues)
   for (var i = 0; i < matches.length; i++) {
     var m = matches[i]
+    // A hidden match has no score to compare, so opening it is not a goal.
+    if (m.state === "hidden") continue
     map[String(m.id)] = {
       home: m.home && m.home.score !== null ? m.home.score : 0,
       away: m.away && m.away.score !== null ? m.away.score : 0,
@@ -539,10 +653,21 @@ function scoreSnapshot(leagues) {
       awayId: m.away ? String(m.away.id) : "",
       homeLogo: m.home ? m.home.logo : "",
       awayLogo: m.away ? m.away.logo : "",
+      homeColors: m.home ? m.home.colors : [],
+      awayColors: m.away ? m.away.colors : [],
+      goals: m.goals || [],
       leagueName: m.leagueName || ""
     }
   }
   return map
+}
+
+// "Lewandowski 67'". The score can move before the feed says who scored, so a
+// name counts only once the club has as many goals listed as on the board.
+function scorerOf(goals, teamId, score) {
+  var theirs = (goals || []).filter(function (goal) { return goal.teamId === teamId })
+  var last = theirs[theirs.length - 1]
+  return last && last.label && theirs.length === score ? (last.label + " " + last.clock).trim() : ""
 }
 
 // Core goal scan. `accept` filters which matches count; everything else is
@@ -562,11 +687,15 @@ function scanGoals(previous, current, accept) {
     if (!homeUp && !awayUp) continue
     var side = homeUp ? "home" : "away"
     var team = homeUp ? now.homeName : now.awayName
+    var scorer = scorerOf(now.goals, homeUp ? now.homeId : now.awayId, Number(homeUp ? now.home : now.away))
     events.push({
       matchId: String(id),
       side: side,
       team: team,
+      teamId: homeUp ? now.homeId : now.awayId,
       teamLogo: homeUp ? now.homeLogo : now.awayLogo,
+      colors: (homeUp ? now.homeColors : now.awayColors) || [],
+      scorer: scorer,
       opponent: homeUp ? now.awayName : now.homeName,
       homeName: now.homeName,
       awayName: now.awayName,
@@ -574,7 +703,7 @@ function scanGoals(previous, current, accept) {
       awayScore: Number(now.away),
       leagueName: now.leagueName || "",
       headline: "GOAL · " + now.homeName + " " + now.home + "-" + now.away + " " + now.awayName,
-      description: team + (now.leagueName ? " · " + now.leagueName : "")
+      description: [scorer || team, now.leagueName].filter(String).join(" · ")
     })
   }
   return events
@@ -586,6 +715,9 @@ function goalEvents(previous, current, followed) {
   var fol = indexIds(followedList)
   return scanGoals(previous, current, function (now) {
     return !!(fol[now.homeId] || fol[now.awayId])
+  }).map(function (event) {
+    event.conceded = !fol[event.teamId]
+    return event
   })
 }
 
@@ -669,8 +801,36 @@ var CELEBRATION_LINES = [
   "GOOOAAAL!"
 ]
 
-function celebrationLine(seed) {
-  return pickLine(CELEBRATION_LINES, seed)
+var CONCEDED_LINES = [
+  "Oh no.",
+  "Plenty of time.",
+  "Heads up, lads."
+]
+
+function celebrationLine(event, seed) {
+  return pickLine(event && event.conceded ? CONCEDED_LINES : CELEBRATION_LINES, seed)
+}
+
+// The scoring club's own colour, if it can be read on the bar; else its
+// second colour, else the theme's accent. Conceding earns no colour at all.
+function celebrationColor(event, palette) {
+  if (event.conceded) return palette.foreground
+  var readable = event.colors.filter(function (color) { return contrast(color, palette.background) >= 3 })
+  return readable[0] || palette.accent
+}
+
+function luminance(hex) {
+  var channels = [1, 3, 5].map(function (at) {
+    var c = parseInt(hex.substr(at, 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  })
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+}
+
+// WCAG contrast ratio, 1 to 21.
+function contrast(a, b) {
+  var la = luminance(a), lb = luminance(b)
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
 
 // Synthesises the event a goal in `match` would produce, for the demo hook
@@ -679,7 +839,7 @@ function celebrationLine(seed) {
 function demoGoalEvent(match) {
   if (!match || !match.home || !match.away) {
     return {
-      matchId: "demo", side: "home", team: "Kickoff FC", opponent: "Real Nowhere",
+      matchId: "demo", side: "home", team: "Kickoff FC", colors: [], opponent: "Real Nowhere",
       homeName: "Kickoff FC", awayName: "Real Nowhere", homeScore: 1, awayScore: 0,
       leagueName: "", headline: "GOAL · Kickoff FC 1-0 Real Nowhere",
       description: "Kickoff FC"
@@ -696,6 +856,7 @@ function demoGoalEvent(match) {
     homeName: match.home.name, awayName: match.away.name,
     homeId: String(match.home.id), awayId: String(match.away.id),
     homeLogo: match.home.logo, awayLogo: match.away.logo,
+    homeColors: match.home.colors, awayColors: match.away.colors,
     leagueName: match.leagueName || ""
   }
   var before = {}
@@ -706,6 +867,7 @@ function demoGoalEvent(match) {
     homeName: match.home.name, awayName: match.away.name,
     homeId: String(match.home.id), awayId: String(match.away.id),
     homeLogo: match.home.logo, awayLogo: match.away.logo,
+    homeColors: match.home.colors, awayColors: match.away.colors,
     leagueName: match.leagueName || ""
   }
   var events = scanGoals(before, snapshot, null)
@@ -716,8 +878,7 @@ function demoGoalEvent(match) {
 function goalCaption(event) {
   if (!event) return "GOAL!"
   var score = String(event.homeScore) + "-" + String(event.awayScore)
-  var team = String(event.team || "").trim()
-  return team ? team + " " + score : score
+  return [event.scorer, [event.team, score].filter(Boolean).join(" ")].filter(Boolean).join(" · ")
 }
 
 function parseSearch(raw) {
@@ -763,6 +924,7 @@ function tableRow(entry) {
   return {
     heading: "",
     pos: stats.rank,
+    id: String(team.id || ""),
     name: String(team.shortDisplayName || team.displayName || ""),
     played: stats.gamesPlayed,
     gd: stats.pointDifferential,
@@ -910,7 +1072,7 @@ function plural(count, one, many) {
 
 function heroLine(opts) {
   var o = opts || {}
-  if (o.error) return String(o.error)
+  if (o.error) return o.staleMinutes ? o.error + " · " + o.staleMinutes + "m old" : String(o.error)
   if (o.refreshing) return "Chasing the ball\u2026"
   var live = Math.max(0, parseInt(o.liveCount, 10) || 0)
   if (live === 1) return "One match live. Stay with it."
@@ -940,7 +1102,8 @@ function parseColors(toml) {
   if (!hex.test(out.foreground || "")) return null
   var fg = out.foreground.toLowerCase()
   var accent = hex.test(out.accent || "") ? out.accent.toLowerCase() : fg
-  return { foreground: fg, accent: accent, red: hex.test(out.red || "") ? out.red.toLowerCase() : accent }
+  var background = hex.test(out.background || "") ? out.background.toLowerCase() : "#000000"
+  return { foreground: fg, background: background, accent: accent, red: hex.test(out.red || "") ? out.red.toLowerCase() : accent }
 }
 
 if (typeof module !== "undefined") {
@@ -960,6 +1123,14 @@ if (typeof module !== "undefined") {
     matchesUrl: matchesUrl,
     matchDetailsUrl: matchDetailsUrl,
     leagueUrl: leagueUrl,
+    fixturesUrl: fixturesUrl,
+    parseFixtures: parseFixtures,
+    upcomingMatches: upcomingMatches,
+    whenLabel: whenLabel,
+    hideSpoilers: hideSpoilers,
+    matchdayBriefings: matchdayBriefings,
+    staleMinutes: staleMinutes,
+    celebrationColor: celebrationColor,
     searchUrl: searchUrl,
     leagueLogoUrl: leagueLogoUrl,
     matchPageUrl: matchPageUrl,
@@ -970,7 +1141,6 @@ if (typeof module !== "undefined") {
     openMatchCommand: openMatchCommand,
     notificationText: notificationText,
     toastCommand: toastCommand,
-    replaceableToastId: replaceableToastId,
     parseJson: parseJson,
     parseMatches: parseMatches,
     normalizeMatch: normalizeMatch,

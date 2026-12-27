@@ -101,9 +101,11 @@ test("the parser refuses text past the cap even if it got through", () => {
 
 test("every feed has a cap well above its real size", () => {
   // Measured December 2026: busiest match day ~3.3 MB, details ~400 KB,
+  // a club's schedule ~240 KB,
   // a table ~140 KB, a search ~5 KB.
   assert.ok(Model.FEED_LIMITS.matches >= 30000000)
   assert.ok(Model.FEED_LIMITS.details >= 4000000)
+  assert.ok(Model.FEED_LIMITS.fixtures >= 2500000)
   assert.ok(Model.FEED_LIMITS.league >= 1400000)
   assert.ok(Model.FEED_LIMITS.search >= 50000)
 })

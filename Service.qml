@@ -15,13 +15,27 @@ Item {
   readonly property string colorsPath: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme/colors.toml"
   property var palette: null
 
-  property var leagues: []
+  // The day as the feed sent it; everything reads `leagues`, which keeps
+  // unopened results out when spoiler-free is on.
+  property var _feed: []
+  property var revealedIds: ({})
+  readonly property bool spoilerFree: setting("spoilerFree", false) === true
+  readonly property var leagues: spoilerFree ? Model.hideSpoilers(_feed, followedTeams, revealedIds) : _feed
   property string dateKey: Model.dateKeyFromDate(new Date())
   property string todayKey: Model.dateKeyFromDate(new Date())
   property bool refreshing: false
   property bool refreshPending: false
   property string lastError: ""
   property date lastUpdated: new Date(0)
+  // The wall clock, for countdowns and for noticing that scores have aged.
+  property date now: new Date()
+  readonly property int staleMinutes: Model.staleMinutes(lastUpdated.getTime(), now.getTime(), pollMs)
+
+  // Followed club id -> { standing, matches } from its own schedule.
+  property var clubs: ({})
+  property var _clubQueue: []
+  property string _clubId: ""
+  property string _fixturesOutput: ""
 
   property var matchDetail: null
   property bool detailLoading: false
@@ -52,7 +66,6 @@ Item {
   property string _detailOutput: ""
   property string _tableOutput: ""
   property string _searchOutput: ""
-  property string _toastOutput: ""
 
   // Not the old "followedTeams" key: that held FotMob ids, which are other clubs here.
   readonly property var followedTeams: Model.parseIdList(setting("followedClubs", []))
@@ -64,7 +77,10 @@ Item {
   readonly property var followedMatches: Model.followingMatches(leagues, followedTeams)
   readonly property var live: Model.liveMatches(leagues)
   readonly property int liveCount: live.length
-  readonly property var headline: Model.barHeadline(leagues, followedTeams)
+  readonly property var fixtures: Model.upcomingMatches(followedTeams.reduce(function(all, team) {
+    return clubs[team.id] ? all.concat(clubs[team.id].matches) : all
+  }, followedMatches), now.getTime())
+  readonly property var headline: Model.barHeadline(leagues, followedTeams, fixtures[0], now.getTime(), staleMinutes)
   readonly property string barText: headline.text
   readonly property bool barLive: headline.live === true
   readonly property int pollMs: liveCount > 0 ? 20000 : 180000
@@ -81,7 +97,6 @@ Item {
       return
     }
     refreshing = true
-    lastError = ""
     todayKey = Model.dateKeyFromDate(new Date())
     _matchesOutput = ""
     matchesProcess.command = Model.curlCommand(Model.matchesUrl(dateKey), 15, Model.FEED_LIMITS.matches)
@@ -118,7 +133,8 @@ Item {
       refreshing = false
       return
     }
-    var current = Model.scoreSnapshot(parsed.leagues)
+    _feed = parsed.leagues
+    var current = Model.scoreSnapshot(leagues)
     if (_previousScores) {
       if (notify)
         enqueueToasts(Model.goalEvents(_previousScores, current, followedTeams))
@@ -128,14 +144,51 @@ Item {
       for (var e = 0; e < endings.length; e++) matchEnded(endings[e])
     }
     _previousScores = current
-    leagues = parsed.leagues
-    lastUpdated = new Date()
+    now = new Date()
+    lastUpdated = now
+    sendBriefing()
     lastError = ""
     refreshing = false
     if (refreshPending) {
       refreshPending = false
       Qt.callLater(refreshMatches)
     }
+  }
+
+  function refreshFixtures() {
+    _clubQueue = followedTeams.map(function(team) { return team.id })
+    if (!fixturesProcess.running) fetchNextClub()
+  }
+
+  function fetchNextClub() {
+    if (!active || !_clubQueue.length) return
+    _clubId = _clubQueue[0]
+    _clubQueue = _clubQueue.slice(1)
+    fixturesProcess.command = Model.curlCommand(Model.fixturesUrl(_clubId), 15, Model.FEED_LIMITS.fixtures)
+    fixturesProcess.running = true
+  }
+
+  function applyFixtures(raw) {
+    var club = Model.parseFixtures(raw)
+    if (!club) return
+    var next = Object.assign({}, clubs)
+    next[_clubId] = club
+    clubs = next
+  }
+
+  // Once a day, remembered on disk so a shell restart does not repeat it.
+  function sendBriefing() {
+    if (!active || !notify || dateKey !== todayKey || briefedDay.text() === todayKey) return
+    var briefings = Model.matchdayBriefings(followedMatches, now.getTime())
+    if (!briefings.length) return
+    briefedDay.setText(todayKey)
+    enqueueToasts(briefings)
+  }
+
+  function reveal(matchId) {
+    var next = Object.assign({}, revealedIds)
+    next[String(matchId)] = true
+    revealedIds = next
   }
 
   function loadMatch(matchId) {
@@ -218,10 +271,8 @@ Item {
 
   function sendNextToast() {
     if (!active || !notify || toastProcess.running || _toastQueue.length === 0) return
-    var event = _toastQueue[0]
+    toastProcess.command = Model.toastCommand(_toastQueue[0])
     _toastQueue = _toastQueue.slice(1)
-    _toastOutput = ""
-    toastProcess.command = Model.toastCommand(event.headline, event.description, 0)
     toastProcess.running = true
   }
 
@@ -303,6 +354,35 @@ Item {
   }
 
   Process {
+    id: fixturesProcess
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root._fixturesOutput = text
+    }
+    onExited: function(code) {
+      if (code === 0) root.applyFixtures(root._fixturesOutput)
+      Qt.callLater(root.fetchNextClub)
+    }
+  }
+
+  onFollowedTeamsChanged: refreshFixtures()
+
+  // Schedules move slowly; a club whose schedule is missing is asked for sooner.
+  Timer {
+    interval: root.followedTeams.every(function(team) { return root.clubs[team.id] !== undefined }) ? 3600000 : 60000
+    running: root.active && root.followedTeams.length > 0
+    repeat: true
+    onTriggered: root.refreshFixtures()
+  }
+
+  FileView {
+    id: briefedDay
+    path: Quickshell.env("HOME") + "/.local/state/omarchy/kickoff/briefed"
+    blockLoading: true
+    printErrors: false
+  }
+
+  Process {
     id: detailsProcess
     stdout: StdioCollector {
       waitForEnd: true
@@ -352,10 +432,6 @@ Item {
 
   Process {
     id: toastProcess
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: root._toastOutput = text
-    }
     onExited: function() { Qt.callLater(root.sendNextToast) }
   }
 
@@ -370,20 +446,17 @@ Item {
     running: root.active
     repeat: true
     triggeredOnStart: true
-    onTriggered: {
-      root.todayKey = Model.dateKeyFromDate(new Date())
-      if (root.dateKey === root.todayKey) root.refreshMatches()
-      else if (root.liveCount === 0) root.refreshMatches()
-    }
+    onTriggered: root.refreshMatches()
   }
 
-  // Roll the selected day over at local midnight while the panel sits on Today.
+  // Tick the clock, and roll the selected day over at local midnight while the panel sits on Today.
   Timer {
     interval: 30000
     running: root.active
     repeat: true
     onTriggered: {
-      var today = Model.dateKeyFromDate(new Date())
+      root.now = new Date()
+      var today = Model.dateKeyFromDate(root.now)
       if (root.todayKey === today) return
       var wasToday = root.dateKey === root.todayKey
       root.todayKey = today

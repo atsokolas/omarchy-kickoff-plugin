@@ -2,21 +2,24 @@
 
 A Quickshell bar plugin for live football: today's matches grouped by competition, followed clubs, league tables, match events, and goal notifications.
 
-The pill on the bar shows a live score when a followed club is playing (`ARS 1-0 CHE  67'`), `LIVE N` when several matches are on, or the next followed kickoff. Click it for the panel.
+The pill on the bar shows a live score when a followed club is playing (`Arsenal 1-0 Chelsea  67'`), `LIVE N` when several matches are on, or your clubs' next match (`Everton vs Man City · Tue 14:15`), counting down through the last hour. Click it for the panel.
 
 ## Features
 
 - **Matches** — two-line score cards, grouped by competition, with yesterday / today / tomorrow.
-- **Following** — pin clubs from search; their matches lift into a **YOUR CLUBS** group at the top of the Matches list, live games first, and come out of their league group so nothing shows twice. Each pinned row carries its competition crest, where there is one, in place of a league header.
-- **Table** — Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League, MLS.
+- **Following** — pin clubs from search; their matches lift into a **YOUR CLUBS** group at the top of the Matches list, live games first, and come out of their league group so nothing shows twice. Each pinned row carries its competition crest, where there is one, in place of a league header. The Following tab adds each club's league position and its next matches, with US TV channels.
+- **Table** — Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League, MLS, with your clubs picked out.
 - **Match detail** — score, goal/card events, possession, shots, corners, fouls.
-- **Goal toasts** — desktop notifications when a followed club scores.
+- **Goal toasts** — desktop notifications for goals in your clubs' matches, naming the scorer when the feed has it.
+- **Matchday note** — one quiet notification from 8 in the morning when a followed club plays: kickoff, channel, and recent form, newest result first.
+- **Spoiler-free** — off by default. Keeps your clubs' scores off the bar, the list, and notifications until you open the match. League tables and positions still update.
+- **Honest scores** — if the feed goes quiet mid-match, the bar dims and says how old the score is.
 - **The whistle** — full time gets its own moment on the bar, with a verdict for a followed club.
 - Live polling every 20 seconds while matches are in progress, every 3 minutes otherwise.
 
 ## Goals
 
-When a goal goes in, the bar stops what it is doing: the scoreline steps aside, a net swings in at the end of the pill, and the ball rolls across in an arc, spinning, until it is buried. The net bulges, a ring pings out from the impact, and a shout lands in place of the score — `GET IN!`, `TOP CORNER!`, `GOOOAAAL!` — before everything settles back to the new scoreline. Goals arriving together queue up rather than trampling each other.
+When a goal goes in, the bar stops what it is doing: the scoreline steps aside, a net swings in at the end of the pill, and the ball rolls across in an arc, spinning, until it is buried. The net bulges, a ring pings out from the impact, and a shout lands in place of the score — `GET IN!`, `TOP CORNER!`, `GOOOAAAL!` — before everything settles back to the new scoreline. It all happens in the scoring club's colour, when that can be read on your theme. A goal against your club gets no ring and no shout, just a sigh. Goals arriving together queue up rather than trampling each other.
 
 The same goal lights the match up in the panel: the card pulses accent three times, the scoreline pops, and the row keeps a highlight for thirty seconds so a goal you missed is still obvious when you open the panel.
 
@@ -76,7 +79,7 @@ omarchy plugin update atsokolas.kickoff
 - Right-click or middle-click to refresh.
 - **Matches / Following / Table** switch the main views.
 - Click a match for events and stats. **Follow home / away** pins that club.
-- Gear opens settings: goal notifications, all-competitions vs featured, and club search.
+- Gear opens settings: goal notifications, spoiler-free, all-competitions vs featured, and club search.
 
 Keys while the panel is open:
 
@@ -96,9 +99,9 @@ Keys while the panel is open:
 
 Scores, tables, match detail, and club search are read from ESPN's public JSON feed (`https://site.api.espn.com/apis/...`) with crests from `a.espncdn.com`. That feed is unofficial and can change. Nothing is scraped from a logged-in session, and nothing is written back. A day's matches follow ESPN's day, which turns over at midnight US Eastern.
 
-Each response has a hard size cap (32 MB for a day's matches, 4 MB for a match, 2 MB for a league table, 512 KB for a search), well above the real sizes. A bigger or endless response is cut off and never parsed. Names from the feed are always shown as plain text, and crests load only from the feed's own image host over HTTPS.
+Each response has a hard size cap (32 MB for a day's matches, 4 MB for a match or a club's schedule, 2 MB for a league table, 512 KB for a search), well above the real sizes. A bigger or endless response is cut off and never parsed. Names from the feed are always shown as plain text, and crests load only from the feed's own image host over HTTPS.
 
-Followed clubs and notification preferences are stored on the widget's entry in `~/.config/omarchy/shell.json`.
+Followed clubs and notification preferences are stored on the widget's entry in `~/.config/omarchy/shell.json`. The day of the last matchday note is kept in `~/.local/state/omarchy/kickoff/briefed`.
 
 ## Tests
 

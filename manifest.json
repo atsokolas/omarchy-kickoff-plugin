@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "atsokolas.kickoff",
   "name": "Kickoff",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "atsokolas",
   "license": "MIT",
   "description": "Live football scores, tables, and followed clubs on the Omarchy bar.",
@@ -29,6 +29,7 @@
     "defaultSection": "right",
     "defaults": {
       "notify": true,
+      "spoilerFree": false,
       "matchesFilter": "featured"
     },
     "schema": [
@@ -37,6 +38,12 @@
         "type": "boolean",
         "label": "Goal notifications",
         "defaultValue": true
+      },
+      {
+        "key": "spoilerFree",
+        "type": "boolean",
+        "label": "Spoiler-free",
+        "defaultValue": false
       },
       {
         "key": "matchesFilter",

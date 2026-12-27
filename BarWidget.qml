@@ -60,8 +60,11 @@ BarWidget {
   property int goalCount: 0
   readonly property bool celebrating: celebrationEvent !== null
   readonly property string celebrationText: celebrating
-    ? Model.celebrationLine(goalCount)
+    ? Model.celebrationLine(celebrationEvent, goalCount)
     : Model.fullTimeCaption(settleEvent)
+
+  readonly property color celebrationColor: celebrating && service && service.palette
+    ? Model.celebrationColor(celebrationEvent, service.palette) : accent
 
   property real ballTravel: 0   // 0 at rest, 1 buried in the net
   property real ballSpin: 0
@@ -261,7 +264,7 @@ BarWidget {
     // ball comes from the emoji font and measures differently there.
     fixedWidth: root.vertical ? -1 : Math.max(12, pill.contentWidth + button.scaledHorizontalMargin * 2)
     foreground: root.celebrating || root.settling || root.live
-      ? root.accent
+      ? root.celebrationColor
       : (root.bar ? root.bar.barForeground : "#cccccc")
     tooltipText: root.celebrating
       ? Model.goalCaption(root.celebrationEvent)
@@ -334,7 +337,7 @@ BarWidget {
         x: pill.restX + pill.ballSize + pill.gap
         anchors.verticalCenter: parent.verticalCenter
         text: root.label
-        opacity: root.labelFade
+        opacity: root.labelFade * (root.service && root.service.staleMinutes ? 0.55 : 1)
         color: button.foreground
         font.family: button.fontFamily
         font.pixelSize: button.fontSize
@@ -365,7 +368,7 @@ BarWidget {
         anchors.verticalCenter: parent.verticalCenter
         text: root.celebrationText
         opacity: root.captionFade
-        color: root.accent
+        color: root.celebrationColor
         font.family: button.fontFamily
         font.pixelSize: button.fontSize
         font.bold: true
@@ -375,13 +378,14 @@ BarWidget {
 
       Rectangle {
         id: burstRing
-        visible: root.burst > 0.001
+        // Nobody rings the net for a goal against.
+        visible: root.burst > 0.001 && !(root.celebrating && root.celebrationEvent.conceded)
         width: button.fontSize * 1.7
         height: width
         radius: width / 2
         color: "transparent"
         border.width: Math.max(1, Style.spaceReal(1.5))
-        border.color: root.accent
+        border.color: root.celebrationColor
         transformOrigin: Item.Center
         x: net.x + net.width / 2 - width / 2
         y: net.y + net.height / 2 - height / 2
