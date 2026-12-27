@@ -7,9 +7,9 @@ The pill on the bar shows a live score when a followed club is playing (`ARS 1-0
 ## Features
 
 - **Matches** — two-line score cards, grouped by competition, with yesterday / today / tomorrow.
-- **Following** — pin clubs from search; their matches lift into a **YOUR CLUBS** group at the top of the Matches list, live games first, and come out of their league group so nothing shows twice. Each pinned row carries its competition crest in place of a league header.
+- **Following** — pin clubs from search; their matches lift into a **YOUR CLUBS** group at the top of the Matches list, live games first, and come out of their league group so nothing shows twice. Each pinned row carries its competition crest, where there is one, in place of a league header.
 - **Table** — Premier League, LaLiga, Bundesliga, Serie A, Ligue 1, Champions League, Europa League, MLS.
-- **Match detail** — score, goal/card events, possession, xG, shots.
+- **Match detail** — score, goal/card events, possession, shots, corners, fouls.
 - **Goal toasts** — desktop notifications when a followed club scores.
 - **The whistle** — full time gets its own moment on the bar, with a verdict for a followed club.
 - Live polling every 20 seconds while matches are in progress, every 3 minutes otherwise.
@@ -94,16 +94,16 @@ Keys while the panel is open:
 
 ## Data
 
-Scores, tables, and match detail are read from a public website JSON feed (`https://www.fotmob.com/api/data/...`) with crests from `images.fotmob.com`. That feed is unofficial and can change. Nothing is scraped from a logged-in session, and nothing is written back.
+Scores, tables, match detail, and club search are read from ESPN's public JSON feed (`https://site.api.espn.com/apis/...`) with crests from `a.espncdn.com`. That feed is unofficial and can change. Nothing is scraped from a logged-in session, and nothing is written back. A day's matches follow ESPN's day, which turns over at midnight US Eastern.
 
-Each response has a hard size cap (8 MB for a day's matches, 4 MB for a match, 12 MB for a league table, 512 KB for a search), well above the real sizes. A bigger or endless response is cut off and never parsed. Names from the feed are always shown as plain text, and crests load only from the feed's own image host over HTTPS.
+Each response has a hard size cap (32 MB for a day's matches, 4 MB for a match, 2 MB for a league table, 512 KB for a search), well above the real sizes. A bigger or endless response is cut off and never parsed. Names from the feed are always shown as plain text, and crests load only from the feed's own image host over HTTPS.
 
 Followed clubs and notification preferences are stored on the widget's entry in `~/.config/omarchy/shell.json`.
 
 ## Tests
 
 ```bash
-node --test tests/model.test.js
+./tests/run
 ```
 
 ## Remove

@@ -161,7 +161,7 @@ Panel {
   }
 
   function followTeam(team) {
-    persistSettings({ followedTeams: Model.toggleFollowed(service.followedTeams, team) })
+    persistSettings({ followedClubs: Model.toggleFollowed(service.followedTeams, team) })
   }
 
   function toggleNotify() {
@@ -550,7 +550,7 @@ Panel {
                     width: Style.space(16)
                     height: Style.space(16)
                     anchors.verticalCenter: parent.verticalCenter
-                    source: Model.leagueLogoUrl(leagueBlock.league.primaryId || leagueBlock.league.id)
+                    source: Model.leagueLogoUrl(leagueBlock.league.id)
                     // Decode crests small, whatever size the host sends.
                     sourceSize.width: 64
                     sourceSize.height: 64
@@ -568,17 +568,6 @@ Panel {
                     font.pixelSize: Style.font.caption
                     font.bold: true
                     font.letterSpacing: 0.6
-                    anchors.verticalCenter: parent.verticalCenter
-                  }
-
-                  Item { width: Style.space(4); height: 1 }
-
-                  Text {
-                    textFormat: Text.PlainText
-                    text: leagueBlock.league.country
-                    color: root.dim
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
                     anchors.verticalCenter: parent.verticalCenter
                   }
                 }
@@ -704,7 +693,7 @@ Panel {
                 spacing: Style.space(8)
 
                 Text { textFormat: Text.PlainText; width: Style.space(22); text: "#"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; font.bold: true }
-                Text { textFormat: Text.PlainText; width: parent.width - Style.space(148); text: "CLUB"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; font.bold: true }
+                Text { textFormat: Text.PlainText; width: parent.width - Style.space(154); text: "CLUB"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; font.bold: true }
                 Text { textFormat: Text.PlainText; width: Style.space(28); text: "P"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; font.bold: true; horizontalAlignment: Text.AlignRight }
                 Text { textFormat: Text.PlainText; width: Style.space(36); text: "GD"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; font.bold: true; horizontalAlignment: Text.AlignRight }
                 Text { textFormat: Text.PlainText; width: Style.space(36); text: "PTS"; color: root.dim; font.family: root.fontFamily; font.pixelSize: Style.font.caption; font.bold: true; horizontalAlignment: Text.AlignRight }
@@ -712,73 +701,89 @@ Panel {
 
               Repeater {
                 model: root.tab === "table" ? (service.table.rows || []) : []
-                delegate: Row {
+                delegate: Column {
+                  id: standing
                   required property var modelData
                   width: listColumn.width
-                  height: Style.space(26)
-                  spacing: Style.space(8)
-
-                  Rectangle {
-                    width: Style.space(3)
-                    height: parent.height - Style.space(8)
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: modelData.qualColor || "transparent"
-                    radius: 1
-                  }
 
                   Text {
                     textFormat: Text.PlainText
-                    width: Style.space(18)
-                    text: String(modelData.pos)
-                    color: root.foreground
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
-                    anchors.verticalCenter: parent.verticalCenter
-                  }
-
-                  Text {
-                    textFormat: Text.PlainText
-                    width: parent.width - Style.space(154)
-                    text: modelData.name
-                    color: root.foreground
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
-                    elide: Text.ElideRight
-                    anchors.verticalCenter: parent.verticalCenter
-                  }
-
-                  Text {
-                    textFormat: Text.PlainText
-                    width: Style.space(28)
-                    text: String(modelData.played)
+                    visible: text !== ""
+                    text: standing.modelData.heading
                     color: root.dim
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
-                    horizontalAlignment: Text.AlignRight
-                    anchors.verticalCenter: parent.verticalCenter
-                  }
-
-                  Text {
-                    textFormat: Text.PlainText
-                    width: Style.space(36)
-                    text: (Number(modelData.gd) > 0 ? "+" : "") + String(modelData.gd)
-                    color: root.dim
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
-                    horizontalAlignment: Text.AlignRight
-                    anchors.verticalCenter: parent.verticalCenter
-                  }
-
-                  Text {
-                    textFormat: Text.PlainText
-                    width: Style.space(36)
-                    text: String(modelData.pts)
-                    color: root.foreground
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.body
+                    font.pixelSize: Style.font.caption
                     font.bold: true
-                    horizontalAlignment: Text.AlignRight
-                    anchors.verticalCenter: parent.verticalCenter
+                    topPadding: Style.space(6)
+                  }
+
+                  Row {
+                    width: parent.width
+                    height: Style.space(26)
+                    spacing: Style.space(8)
+
+                    Rectangle {
+                      width: Style.space(3)
+                      height: parent.height - Style.space(8)
+                      anchors.verticalCenter: parent.verticalCenter
+                      color: standing.modelData.qualColor || "transparent"
+                      radius: 1
+                    }
+
+                    Text {
+                      textFormat: Text.PlainText
+                      width: Style.space(18)
+                      text: String(standing.modelData.pos)
+                      color: root.foreground
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                      textFormat: Text.PlainText
+                      width: parent.width - Style.space(161)
+                      text: standing.modelData.name
+                      color: root.foreground
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body
+                      elide: Text.ElideRight
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                      textFormat: Text.PlainText
+                      width: Style.space(28)
+                      text: String(standing.modelData.played)
+                      color: root.dim
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body
+                      horizontalAlignment: Text.AlignRight
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                      textFormat: Text.PlainText
+                      width: Style.space(36)
+                      text: (Number(standing.modelData.gd) > 0 ? "+" : "") + String(standing.modelData.gd)
+                      color: root.dim
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body
+                      horizontalAlignment: Text.AlignRight
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    Text {
+                      textFormat: Text.PlainText
+                      width: Style.space(36)
+                      text: String(standing.modelData.pts)
+                      color: root.foreground
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body
+                      font.bold: true
+                      horizontalAlignment: Text.AlignRight
+                      anchors.verticalCenter: parent.verticalCenter
+                    }
                   }
                 }
               }
@@ -841,7 +846,7 @@ Panel {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Style.space(36)
                     height: Style.space(36)
-                    source: service.matchDetail ? service.matchDetail.home.imageUrl : ""
+                    source: service.matchDetail ? service.matchDetail.home.logo : ""
                     sourceSize.width: 96
                     sourceSize.height: 96
                     fillMode: Image.PreserveAspectFit
@@ -897,7 +902,7 @@ Panel {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Style.space(36)
                     height: Style.space(36)
-                    source: service.matchDetail ? service.matchDetail.away.imageUrl : ""
+                    source: service.matchDetail ? service.matchDetail.away.logo : ""
                     sourceSize.width: 96
                     sourceSize.height: 96
                     fillMode: Image.PreserveAspectFit
@@ -1111,7 +1116,7 @@ Panel {
                   width: Style.space(18)
                   height: Style.space(18)
                   anchors.verticalCenter: parent.verticalCenter
-                  source: Model.teamLogoUrl(modelData.id)
+                  source: modelData.logo
                   sourceSize.width: 64
                   sourceSize.height: 64
                   fillMode: Image.PreserveAspectFit
@@ -1169,7 +1174,7 @@ Panel {
                   width: Style.space(16)
                   height: Style.space(16)
                   anchors.verticalCenter: parent.verticalCenter
-                  source: Model.teamLogoUrl(modelData.id)
+                  source: modelData.logo
                   sourceSize.width: 64
                   sourceSize.height: 64
                   fillMode: Image.PreserveAspectFit

@@ -112,7 +112,7 @@ Item {
         anchors.centerIn: parent
         width: Style.space(13)
         height: Style.space(13)
-        source: root.showCompetition && root.match ? Model.leagueLogoUrl(root.match.primaryLeagueId || root.match.leagueId) : ""
+        source: root.showCompetition && root.match ? Model.leagueLogoUrl(root.match.leagueId) : ""
         // Decode crests small, whatever size the host sends.
         sourceSize.width: 64
         sourceSize.height: 64
@@ -129,7 +129,7 @@ Item {
       Image {
         width: Style.space(16)
         height: Style.space(16)
-        source: match && match.home ? Model.teamLogoUrl(match.home.id) : ""
+        source: match && match.home ? match.home.logo : ""
         sourceSize.width: 64
         sourceSize.height: 64
         fillMode: Image.PreserveAspectFit
@@ -140,7 +140,7 @@ Item {
       Image {
         width: Style.space(16)
         height: Style.space(16)
-        source: match && match.away ? Model.teamLogoUrl(match.away.id) : ""
+        source: match && match.away ? match.away.logo : ""
         sourceSize.width: 64
         sourceSize.height: 64
         fillMode: Image.PreserveAspectFit

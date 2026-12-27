@@ -1,9 +1,9 @@
 // Pure helpers for the Kickoff Omarchy plugin. QML imports this file; Node
 // tests require the same exports at the bottom.
 
-var API_BASE = "https://www.fotmob.com/api/data"
-var IMAGE_BASE = "https://images.fotmob.com/image_resources/logo"
-var USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+var API_BASE = "https://site.api.espn.com/apis"
+var SOCCER_BASE = API_BASE + "/site/v2/sports/soccer/all"
+var IMAGE_HOST = "https://a.espncdn.com"
 // The Nerd Font MDI block in JetBrainsMono is offset from the v3 codepoints,
 // so U+F0878 lands on a "high definition" badge rather than a ball. Use the
 // emoji instead — the shell falls back to Noto Color Emoji for these.
@@ -11,13 +11,13 @@ var BALL_GLYPH = "⚽"
 var NET_GLYPH = "🥅"
 var SOCCER_GLYPH = BALL_GLYPH
 var APP_NAME = "Kickoff"
-// Hard ceilings on what the feed may send, about ten to twenty times the
-// largest real responses (a busy Saturday is ~420 KB, a league ~850 KB).
+// Hard ceilings on what the feed may send, about ten times the largest real
+// responses (a busy Saturday is ~3.3 MB, a match ~400 KB, a table ~140 KB).
 // Anything bigger is refused before it reaches the shell's memory.
 var FEED_LIMITS = {
-  matches: 8 * 1024 * 1024,
+  matches: 32 * 1024 * 1024,
   details: 4 * 1024 * 1024,
-  league: 12 * 1024 * 1024,
+  league: 2 * 1024 * 1024,
   search: 512 * 1024
 }
 // curl's exit code when --max-filesize refuses a declared length.
@@ -25,18 +25,24 @@ var FEED_TOO_LARGE_EXIT = 63
 var toastReplaceWindowMs = 10 * 60 * 1000
 var toastAppName = APP_NAME
 
-var DEFAULT_FEATURED_IDS = [47, 87, 54, 55, 53, 42, 73, 913550]
-
+// `slug` names the league in the table URL; `crest` is its logo's number.
+// Neither is on the day's scoreboard, so both live here.
 var FEATURED_LEAGUES = [
-  { id: 47, name: "Premier League" },
-  { id: 87, name: "LaLiga" },
-  { id: 54, name: "Bundesliga" },
-  { id: 55, name: "Serie A" },
-  { id: 53, name: "Ligue 1" },
-  { id: 42, name: "Champions League" },
-  { id: 73, name: "Europa League" },
-  { id: 913550, name: "MLS" }
+  { id: "700", slug: "eng.1", crest: 23, name: "Premier League" },
+  { id: "740", slug: "esp.1", crest: 15, name: "LaLiga" },
+  { id: "720", slug: "ger.1", crest: 10, name: "Bundesliga" },
+  { id: "730", slug: "ita.1", crest: 12, name: "Serie A" },
+  { id: "710", slug: "fra.1", crest: 9, name: "Ligue 1" },
+  { id: "775", slug: "uefa.champions", crest: 2, name: "Champions League" },
+  { id: "776", slug: "uefa.europa", crest: 2310, name: "Europa League" },
+  { id: "770", slug: "usa.1", crest: 19, name: "MLS" }
 ]
+
+function featuredLeague(id) {
+  for (var i = 0; i < FEATURED_LEAGUES.length; i++)
+    if (FEATURED_LEAGUES[i].id === String(id)) return FEATURED_LEAGUES[i]
+  return null
+}
 
 function pad2(value) {
   var n = Number(value)
@@ -79,57 +85,46 @@ function dateHeading(key, todayKey) {
 }
 
 function matchesUrl(dateKey) {
-  return API_BASE + "/matches?date=" + encodeURIComponent(String(dateKey || ""))
+  return SOCCER_BASE + "/scoreboard?limit=1000&dates=" + encodeURIComponent(String(dateKey || ""))
 }
 
 function matchDetailsUrl(matchId) {
-  return API_BASE + "/matchDetails?matchId=" + encodeURIComponent(String(matchId || ""))
+  return SOCCER_BASE + "/summary?event=" + encodeURIComponent(String(matchId || ""))
 }
 
 function leagueUrl(leagueId) {
-  return API_BASE + "/leagues?id=" + encodeURIComponent(String(leagueId || ""))
+  var league = featuredLeague(leagueId)
+  return league ? API_BASE + "/v2/sports/soccer/" + league.slug + "/standings" : ""
 }
 
 function searchUrl(term) {
-  return API_BASE + "/search/suggest?term=" + encodeURIComponent(String(term || ""))
-}
-
-// Feed ids are numbers; anything else never reaches a URL.
-function cleanId(value) {
-  var id = String(value === undefined || value === null ? "" : value)
-  return /^[0-9]{1,12}$/.test(id) ? id : ""
-}
-
-function teamLogoUrl(teamId) {
-  var id = cleanId(teamId)
-  if (!id) return ""
-  return IMAGE_BASE + "/teamlogo/" + encodeURIComponent(id) + "_small.png"
-}
-
-function leagueLogoUrl(leagueId) {
-  // The pinned group is ours, not a competition; there is no crest to fetch.
-  if (String(leagueId || "") === PINNED_LEAGUE_ID) return ""
-  var id = cleanId(leagueId)
-  if (!id) return ""
-  return IMAGE_BASE + "/leaguelogo/" + encodeURIComponent(id) + ".png"
+  return API_BASE + "/search/v2?type=team&limit=20&query=" + encodeURIComponent(String(term || ""))
 }
 
 function matchPageUrl(matchId) {
-  return "https://www.fotmob.com/matches/" + encodeURIComponent(String(matchId || ""))
+  return "https://www.espn.com/soccer/match/_/gameId/" + encodeURIComponent(String(matchId || ""))
 }
 
-// Crests come only from the feed's own image host, over HTTPS.
-function crestUrl(value, fallbackId) {
+// Crests come only from the feed's own image host, over HTTPS, shrunk there
+// from 500px to the largest size the panel draws.
+function crestUrl(value) {
   var url = String(value || "")
-  if (/^https:\/\/images\.fotmob\.com\/image_resources\/logo\/[A-Za-z0-9_\/.-]{1,120}\.png$/.test(url) && url.indexOf("..") === -1) return url
-  return teamLogoUrl(fallbackId)
+  if (url.indexOf(IMAGE_HOST + "/") !== 0) return ""
+  var path = url.slice(IMAGE_HOST.length)
+  if (!/^\/[A-Za-z0-9_\/.-]{1,120}\.png$/.test(path) || path.indexOf("..") !== -1) return ""
+  return IMAGE_HOST + "/combiner/i?w=96&h=96&img=" + path
+}
+
+function leagueLogoUrl(leagueId) {
+  var league = featuredLeague(leagueId)
+  return league ? crestUrl(IMAGE_HOST + "/i/leaguelogos/soccer/500/" + league.crest + ".png") : ""
 }
 
 // curl stops at --max-filesize when the size is declared; head stops a
 // chunked or lying response one byte past the cap, which fails curl and so
 // the command. Should the extra byte slip through, parseJson refuses it.
 var FETCH_SCRIPT = 'set -o pipefail; ' +
-  'curl -fsS --max-time "$1" --max-filesize "$2" -A "$3" -H "Accept: application/json" -H "Referer: https://www.fotmob.com/" -- "$4" | head -c "$(($2 + 1))"'
+  'curl -fsS --compressed --max-time "$1" --max-filesize "$2" -H "Accept: application/json" -- "$3" | head -c "$(($2 + 1))"'
 
 function curlCommand(url, timeoutSec, maxBytes) {
   var timeout = String(Math.max(4, parseInt(timeoutSec, 10) || 12))
@@ -137,7 +132,7 @@ function curlCommand(url, timeoutSec, maxBytes) {
   if (!isFinite(cap) || cap <= 0) cap = FEED_LIMITS.matches
   var target = String(url || "")
   if (target.indexOf(API_BASE + "/") !== 0) target = ""
-  return ["bash", "-c", FETCH_SCRIPT, "kickoff-fetch", timeout, String(cap), USER_AGENT, target]
+  return ["bash", "-c", FETCH_SCRIPT, "kickoff-fetch", timeout, String(cap), target]
 }
 
 function openMatchCommand(matchId) {
@@ -183,23 +178,25 @@ function parseJson(raw, maxBytes) {
   }
 }
 
-function teamRef(raw) {
-  var t = raw || {}
-  var score = t.score
-  var n = score === undefined || score === null || score === "" ? null : Number(score)
+// A side of a match, as both the scoreboard and the match page send it.
+function teamRef(raw, state) {
+  var side = raw || {}
+  var team = side.team || {}
+  var logo = team.logo || (team.logos && team.logos[0] && team.logos[0].href)
+  // The feed says "0" before kickoff and for postponed games.
+  var score = state === "live" || state === "finished" ? parseInt(side.score, 10) : NaN
   return {
-    id: String(t.id || ""),
-    name: String(t.name || t.longName || ""),
-    longName: String(t.longName || t.name || ""),
-    score: isFinite(n) ? n : null
+    id: String(team.id || ""),
+    name: String(team.shortDisplayName || team.displayName || ""),
+    logo: crestUrl(logo),
+    score: isNaN(score) ? null : score
   }
 }
 
-function cleanClock(value) {
-  return String(value || "")
-    .replace(/[\u200e\u200f\u202a-\u202e]/g, "")
-    .replace(/[’′]/g, "'")
-    .trim()
+function sideOf(competitors, homeAway) {
+  var list = competitors || []
+  for (var i = 0; i < list.length; i++) if (list[i].homeAway === homeAway) return list[i]
+  return null
 }
 
 function kickoffLabel(utcTime) {
@@ -210,69 +207,55 @@ function kickoffLabel(utcTime) {
 }
 
 function matchState(status) {
-  var st = status || {}
-  if (st.cancelled === true) return "cancelled"
-  if (st.finished === true) return "finished"
-  if (st.started === true || st.ongoing === true) return "live"
+  var type = (status && status.type) || {}
+  if (type.state === "in") return "live"
+  if (type.state === "post") return type.completed ? "finished" : "cancelled"
   return "upcoming"
 }
 
-function normalizeMatch(raw, league) {
-  var m = raw || {}
-  var status = m.status || {}
-  var reason = status.reason || {}
-  var liveTime = status.liveTime || {}
-  var lg = league || {}
-  var home = teamRef(m.home)
-  var away = teamRef(m.away)
-  var state = matchState(status)
+// The scoreboard and the match page wrap the same competition record.
+function normalizeMatch(competition, league) {
+  var c = competition || {}
+  var state = matchState(c.status)
   return {
-    id: String(m.id || ""),
-    leagueId: String(m.leagueId || lg.id || ""),
-    // A season stage (MLS playoffs, a Europa League phase) has its own id but
-    // no crest of its own; the competition's primary id has one.
-    primaryLeagueId: String(lg.primaryId || m.leagueId || lg.id || ""),
-    leagueName: String(lg.name || ""),
-    country: String(lg.ccode || ""),
-    time: String(m.time || ""),
-    timeTS: Number(m.timeTS || 0),
-    utcTime: String(status.utcTime || ""),
-    home: home,
-    away: away,
-    started: status.started === true,
-    finished: status.finished === true,
-    cancelled: status.cancelled === true,
-    ongoing: status.ongoing === true,
-    scoreStr: String(status.scoreStr || ""),
-    liveTimeShort: cleanClock(liveTime.short || ""),
-    statusReason: String(reason.short || ""),
-    state: state
+    id: String(c.id || ""),
+    leagueId: league.id,
+    leagueName: league.name,
+    timeTS: Date.parse(c.date) || 0,
+    utcTime: String(c.date || ""),
+    home: teamRef(sideOf(c.competitors, "home"), state),
+    away: teamRef(sideOf(c.competitors, "away"), state),
+    state: state,
+    // "67'", "HT", "FT", "Postponed"
+    statusText: String((c.status && c.status.type && c.status.type.shortDetail) || "")
   }
 }
 
-function normalizeLeague(raw) {
-  var lg = raw || {}
-  var matches = []
-  var source = lg.matches || []
-  for (var i = 0; i < source.length; i++) matches.push(normalizeMatch(source[i], lg))
-  return {
-    id: String(lg.id || lg.primaryId || ""),
-    primaryId: String(lg.primaryId || lg.id || ""),
-    name: String(lg.name || ""),
-    country: String(lg.ccode || ""),
-    matches: matches
-  }
+// The day arrives as one flat list. A match names its league by the id inside
+// its uid ("s:600~l:700~e:…") and a note: "UEFA Champions League, League Phase".
+function leagueOf(event, competition) {
+  var id = (/~l:(\d+)/.exec(String(event.uid || "")) || [])[1] || ""
+  var featured = featuredLeague(id)
+  return { id: id, name: featured ? featured.name : String(competition.altGameNote || "").split(", ")[0] }
 }
 
 function parseMatches(raw) {
   var parsed = parseJson(raw, FEED_LIMITS.matches)
-  if (!parsed.ok || !parsed.value || typeof parsed.value !== "object")
-    return { ok: false, error: parsed.error || "Unexpected matches payload", date: "", leagues: [] }
-  var data = parsed.value
-  var source = data.leagues || []
+  if (!parsed.ok || !parsed.value || !Array.isArray(parsed.value.events))
+    return { ok: false, error: parsed.error || "Unexpected matches payload", leagues: [] }
   var leagues = []
-  for (var i = 0; i < source.length; i++) leagues.push(normalizeLeague(source[i]))
-  return { ok: true, error: "", date: String(data.date || ""), leagues: leagues }
+  var byId = {}
+  parsed.value.events.forEach(function (event) {
+    var competition = event && event.competitions && event.competitions[0]
+    if (!competition) return
+    var league = leagueOf(event, competition)
+    if (!byId[league.id]) {
+      byId[league.id] = { id: league.id, name: league.name, matches: [] }
+      leagues.push(byId[league.id])
+    }
+    byId[league.id].matches.push(normalizeMatch(competition, league))
+  })
+  return { ok: true, error: "", leagues: leagues }
 }
 
 function flattenMatches(leagues) {
@@ -318,16 +301,11 @@ function parseIdList(value) {
       if (item && typeof item === "object") {
         var id = String(item.id || "").trim()
         if (!id) continue
-        team = {
-          id: id,
-          name: String(item.name || id),
-          leagueId: String(item.leagueId || ""),
-          leagueName: String(item.leagueName || "")
-        }
+        team = { id: id, name: String(item.name || id), logo: String(item.logo || "") }
       } else {
         var sid = String(item || "").trim()
         if (!sid) continue
-        team = { id: sid, name: sid, leagueId: "", leagueName: "" }
+        team = { id: sid, name: sid, logo: "" }
       }
       if (seen[team.id]) continue
       seen[team.id] = true
@@ -351,13 +329,7 @@ function parseIdText(value) {
 
 function featuredIds(value) {
   var list = parseIdList(value)
-  if (list.length === 0) {
-    var defaults = []
-    for (var i = 0; i < DEFAULT_FEATURED_IDS.length; i++)
-      defaults.push({ id: String(DEFAULT_FEATURED_IDS[i]), name: "", leagueId: "", leagueName: "" })
-    return defaults
-  }
-  return list
+  return list.length ? list : parseIdList(FEATURED_LEAGUES)
 }
 
 function isFollowed(teams, id) {
@@ -378,12 +350,7 @@ function toggleFollowed(teams, team) {
     next.push(list[i])
   }
   if (!found) {
-    next.push({
-      id: id,
-      name: String(team.name || id),
-      leagueId: String(team.leagueId || ""),
-      leagueName: String(team.leagueName || "")
-    })
+    next.push({ id: id, name: String(team.name || id), logo: String(team.logo || "") })
   }
   return next
 }
@@ -403,7 +370,7 @@ function filterLeagues(leagues, featured, followed, mode) {
   var liveFallback = []
   for (var i = 0; i < list.length; i++) {
     var lg = list[i]
-    var featuredHit = feat[String(lg.id)] || feat[String(lg.primaryId)]
+    var featuredHit = feat[String(lg.id)]
     var followedHit = false
     var liveHit = false
     var matches = lg.matches || []
@@ -470,7 +437,6 @@ function pinFollowed(leagues, followed) {
   return [{
     id: PINNED_LEAGUE_ID,
     name: PINNED_LEAGUE_NAME,
-    country: "",
     pinned: true,
     matches: pinned
   }].concat(rest)
@@ -496,9 +462,9 @@ function liveMatches(leagues) {
 
 function matchClock(match) {
   if (!match) return ""
-  if (match.state === "cancelled") return match.statusReason || "PP"
-  if (match.state === "finished") return match.statusReason || "FT"
-  if (match.state === "live") return match.liveTimeShort || match.statusReason || "LIVE"
+  if (match.state === "cancelled") return match.statusText || "PP"
+  if (match.state === "finished") return match.statusText || "FT"
+  if (match.state === "live") return match.statusText || "LIVE"
   return kickoffLabel(match.utcTime)
 }
 
@@ -511,7 +477,7 @@ function scoreLabel(match) {
   if (match.state === "upcoming" || match.state === "cancelled") return "-"
   if (hasScore(match.home) && hasScore(match.away))
     return match.home.score + " - " + match.away.score
-  return match.scoreStr || "-"
+  return "-"
 }
 
 function compactScore(match) {
@@ -519,7 +485,7 @@ function compactScore(match) {
   if (match.state === "upcoming" || match.state === "cancelled") return "vs"
   if (match.home && match.home.score !== null && match.away && match.away.score !== null)
     return match.home.score + "-" + match.away.score
-  return String(match.scoreStr || "vs").replace(/\s+/g, "")
+  return "vs"
 }
 
 function barHeadline(leagues, followed) {
@@ -571,6 +537,8 @@ function scoreSnapshot(leagues) {
       awayName: m.away ? m.away.name : "",
       homeId: m.home ? String(m.home.id) : "",
       awayId: m.away ? String(m.away.id) : "",
+      homeLogo: m.home ? m.home.logo : "",
+      awayLogo: m.away ? m.away.logo : "",
       leagueName: m.leagueName || ""
     }
   }
@@ -598,7 +566,7 @@ function scanGoals(previous, current, accept) {
       matchId: String(id),
       side: side,
       team: team,
-      teamId: homeUp ? now.homeId : now.awayId,
+      teamLogo: homeUp ? now.homeLogo : now.awayLogo,
       opponent: homeUp ? now.awayName : now.homeName,
       homeName: now.homeName,
       awayName: now.awayName,
@@ -727,6 +695,7 @@ function demoGoalEvent(match) {
     home: home, away: away, state: match.state,
     homeName: match.home.name, awayName: match.away.name,
     homeId: String(match.home.id), awayId: String(match.away.id),
+    homeLogo: match.home.logo, awayLogo: match.away.logo,
     leagueName: match.leagueName || ""
   }
   var before = {}
@@ -736,6 +705,7 @@ function demoGoalEvent(match) {
     state: match.state,
     homeName: match.home.name, awayName: match.away.name,
     homeId: String(match.home.id), awayId: String(match.away.id),
+    homeLogo: match.home.logo, awayLogo: match.away.logo,
     leagueName: match.leagueName || ""
   }
   var events = scanGoals(before, snapshot, null)
@@ -752,164 +722,121 @@ function goalCaption(event) {
 
 function parseSearch(raw) {
   var parsed = parseJson(raw, FEED_LIMITS.search)
-  if (!parsed.ok || !Array.isArray(parsed.value)) return []
+  var results = parsed.ok && parsed.value && parsed.value.results
+  if (!Array.isArray(results)) return []
   var teams = []
-  var seen = {}
-  for (var i = 0; i < parsed.value.length; i++) {
-    var suggestions = (parsed.value[i] && parsed.value[i].suggestions) || []
-    for (var j = 0; j < suggestions.length; j++) {
-      var s = suggestions[j]
-      if (!s || s.type !== "team") continue
-      var id = String(s.id || "")
-      if (!id || seen[id]) continue
-      seen[id] = true
+  results.forEach(function (result) {
+    (result.contents || []).forEach(function (item) {
+      var id = (/~t:(\d+)$/.exec(String(item.uid || "")) || [])[1]
+      if (!id || item.type !== "team" || item.sport !== "soccer") return
       teams.push({
         id: id,
-        name: String(s.name || id),
-        leagueId: String(s.leagueId || ""),
-        leagueName: String(s.leagueName || "")
+        name: String(item.displayName || id),
+        logo: crestUrl(item.image && item.image.default),
+        leagueName: String(item.subtitle || "")
       })
-    }
-  }
+    })
+  })
   return teams
 }
 
 function parseTable(raw) {
   var parsed = parseJson(raw, FEED_LIMITS.league)
-  if (!parsed.ok || !parsed.value) return { ok: false, error: parsed.error || "Unexpected table payload", name: "", rows: [] }
-  var data = parsed.value
-  var blocks = data.table
-  var inner = null
-  var name = (data.details && data.details.name) || ""
-  if (Array.isArray(blocks) && blocks[0] && blocks[0].data) {
-    inner = blocks[0].data.table
-    name = blocks[0].data.leagueName || name
-  } else if (blocks && blocks.data) {
-    inner = blocks.data.table
-    name = blocks.data.leagueName || name
-  }
+  if (!parsed.ok || !parsed.value || !Array.isArray(parsed.value.children))
+    return { ok: false, error: parsed.error || "Unexpected table payload", rows: [] }
+  var groups = parsed.value.children
   var rows = []
-  if (inner && Array.isArray(inner.all)) rows = inner.all
-  else if (Array.isArray(inner)) rows = inner
-  var out = []
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i] || {}
-    out.push({
-      pos: r.idx,
-      id: String(r.id || ""),
-      name: String(r.shortName || r.name || ""),
-      longName: String(r.name || r.shortName || ""),
-      played: r.played,
-      wins: r.wins,
-      draws: r.draws,
-      losses: r.losses,
-      gd: r.goalConDiff,
-      pts: r.pts,
-      goals: String(r.scoresStr || ""),
-      qualColor: String(r.qualColor || "")
-    })
+  groups.forEach(function (group) {
+    var entries = (group.standings && group.standings.entries) || []
+    var groupRows = entries.map(tableRow).sort(function (a, b) { return a.pos - b.pos })
+    // MLS sends two conferences, each counting from 1; head each with its name.
+    if (groups.length > 1 && groupRows.length) groupRows[0].heading = String(group.name || "")
+    rows = rows.concat(groupRows)
+  })
+  return { ok: true, error: "", rows: rows }
+}
+
+function tableRow(entry) {
+  var team = entry.team || {}
+  var stats = {}
+  ;(entry.stats || []).forEach(function (stat) { stats[stat.name] = stat.value })
+  return {
+    heading: "",
+    pos: stats.rank,
+    name: String(team.shortDisplayName || team.displayName || ""),
+    played: stats.gamesPlayed,
+    gd: stats.pointDifferential,
+    pts: stats.points,
+    // Some arrive as "##B5E7CE".
+    qualColor: String((entry.note && entry.note.color) || "").replace(/^#+/, "#")
   }
-  return { ok: true, error: "", name: name, rows: out }
 }
 
-function eventClock(event) {
-  var e = event || {}
-  if (e.type === "Half") return cleanClock(e.halfStrShort || "HT")
-  var base = e.timeStr !== undefined && e.timeStr !== null ? String(e.timeStr) : String(e.time || "")
-  if (e.overloadTime) base = String(e.time || base) + "+" + e.overloadTime
-  base = cleanClock(base)
-  if (!base) return ""
-  if (e.type === "Half" || /HT|FT|['+]/.test(base)) return base
-  return base + "'"
-}
+// The moments worth a line: goals, cards and half time. Shoot-out kicks are
+// left out; they are not goals.
+function normalizeEvent(event, homeId) {
+  var kind = String((event.type && event.type.type) || "")
+  var card = (/^(yellow|red)-card/.exec(kind) || [])[1] || ""
+  var type = event.scoringPlay ? "Goal" : card ? "Card" : kind === "halftime" ? "Half" : ""
+  if (!type || event.shootout) return null
 
-function normalizeEvent(event) {
-  var e = event || {}
-  var label = ""
-  if (e.type === "Goal") {
-    label = String(e.nameStr || e.fullName || "")
-    if (e.ownGoal) label = (label ? label + " " : "") + "OG"
-    if (e.assistInput) label += " (" + e.assistInput + ")"
-    if (e.suffix) label += " " + e.suffix
-  } else if (e.type === "Card") {
-    label = String(e.card || "Card") + " · " + String(e.nameStr || e.fullName || "")
-  } else if (e.type === "Half") {
-    label = String(e.halfStrShort || "HT")
+  var names = (event.participants || []).map(function (p) { return String((p.athlete && p.athlete.displayName) || "") })
+  var label = "HT"
+  if (type === "Card") {
+    card = card === "red" ? "Red" : "Yellow"
+    label = card + " · " + (names[0] || "")
+  } else if (type === "Goal") {
+    label = names[0] || ""
+    if (kind === "own-goal") label += " OG"
+    else if (kind.indexOf("penalty") === 0) label += " (pen)"
+    else if (names[1]) label += " (" + names[1] + ")"
   }
   return {
-    type: String(e.type || ""),
-    clock: eventClock(e),
-    isHome: e.isHome === true,
+    type: type,
+    clock: type === "Half" ? "HT" : String((event.clock && event.clock.displayValue) || ""),
+    isHome: String((event.team && event.team.id) || "") === homeId,
     label: label,
-    card: String(e.card || ""),
-    newScore: e.newScore || null
+    card: card
   }
 }
 
-function topStats(data) {
-  var content = data && data.content ? data.content : {}
-  var periods = content.stats && content.stats.Periods
-  var all = periods && (periods.All || periods.all)
-  var groups = all && all.stats
-  if (!groups || !groups.length) return []
-  var top = groups[0].stats || []
-  var out = []
-  for (var i = 0; i < top.length && out.length < 8; i++) {
-    var s = top[i]
-    if (!s || s.type === "title" || !s.stats) continue
-    out.push({
-      title: String(s.title || ""),
-      home: s.stats[0] === undefined || s.stats[0] === null ? "" : s.stats[0],
-      away: s.stats[1] === undefined || s.stats[1] === null ? "" : s.stats[1]
-    })
-  }
-  return out
+var MATCH_STATS = [
+  { name: "possessionPct", title: "Possession %" },
+  { name: "totalShots", title: "Shots" },
+  { name: "shotsOnTarget", title: "Shots on target" },
+  { name: "wonCorners", title: "Corners" },
+  { name: "foulsCommitted", title: "Fouls" },
+  { name: "offsides", title: "Offsides" },
+  { name: "saves", title: "Saves" }
+]
+
+function statValues(teams, homeAway) {
+  var values = {}
+  var side = sideOf(teams, homeAway)
+  ;((side && side.statistics) || []).forEach(function (stat) { values[stat.name] = stat.displayValue })
+  return values
+}
+
+function matchStats(boxscore) {
+  var home = statValues(boxscore && boxscore.teams, "home")
+  var away = statValues(boxscore && boxscore.teams, "away")
+  return MATCH_STATS
+    .filter(function (stat) { return home[stat.name] !== undefined && away[stat.name] !== undefined })
+    .map(function (stat) { return { title: stat.title, home: home[stat.name], away: away[stat.name] } })
 }
 
 function parseMatchDetails(raw) {
   var parsed = parseJson(raw, FEED_LIMITS.details)
-  if (!parsed.ok || !parsed.value) return { ok: false, error: parsed.error || "Unexpected match payload", match: null }
-  var data = parsed.value
-  var general = data.general || {}
-  var header = data.header || {}
-  var teams = header.teams || []
-  var homeRaw = teams[0] || general.homeTeam || {}
-  var awayRaw = teams[1] || general.awayTeam || {}
-  var status = header.status || {}
-  var facts = (data.content && data.content.matchFacts) || {}
-  var sourceEvents = (facts.events && facts.events.events) || []
-  var events = []
-  for (var i = 0; i < sourceEvents.length; i++) {
-    var type = sourceEvents[i] && sourceEvents[i].type
-    if (type === "Goal" || type === "Card" || type === "Half") events.push(normalizeEvent(sourceEvents[i]))
-  }
-  var state = matchState(status)
-  var match = {
-    id: String(general.matchId || ""),
-    leagueName: String(general.leagueName || ""),
-    home: {
-      id: String(homeRaw.id || ""),
-      name: String(homeRaw.name || ""),
-      score: homeRaw.score,
-      imageUrl: crestUrl(homeRaw.imageUrl, homeRaw.id)
-    },
-    away: {
-      id: String(awayRaw.id || ""),
-      name: String(awayRaw.name || ""),
-      score: awayRaw.score,
-      imageUrl: crestUrl(awayRaw.imageUrl, awayRaw.id)
-    },
-    utcTime: String(status.utcTime || general.matchTimeUTCDate || ""),
-    started: general.started === true || status.started === true,
-    finished: general.finished === true || status.finished === true,
-    state: state,
-    liveTimeShort: cleanClock((status.liveTime && status.liveTime.short) || ""),
-    statusReason: String((status.reason && status.reason.short) || ""),
-    events: events,
-    stats: topStats(data)
-  }
+  var header = parsed.ok && parsed.value && parsed.value.header
+  if (!header || !header.competitions || !header.competitions[0])
+    return { ok: false, error: parsed.error || "Unexpected match payload", match: null }
+  var league = header.league || {}
+  var match = normalizeMatch(header.competitions[0], { id: String(league.id || ""), name: String(league.shortName || league.name || "") })
   match.clock = matchClock(match)
-  match.scoreStr = scoreLabel(match)
+  match.events = (parsed.value.keyEvents || [])
+    .map(function (event) { return normalizeEvent(event, match.home.id) })
+    .filter(function (event) { return event !== null })
+  match.stats = matchStats(parsed.value.boxscore)
   return { ok: true, error: "", match: match }
 }
 
@@ -1019,13 +946,11 @@ function parseColors(toml) {
 if (typeof module !== "undefined") {
   module.exports = {
     parseColors: parseColors,
-    normalizeLeague: normalizeLeague,
     API_BASE: API_BASE,
     SOCCER_GLYPH: SOCCER_GLYPH,
     BALL_GLYPH: BALL_GLYPH,
     NET_GLYPH: NET_GLYPH,
     APP_NAME: APP_NAME,
-    DEFAULT_FEATURED_IDS: DEFAULT_FEATURED_IDS,
     FEATURED_LEAGUES: FEATURED_LEAGUES,
     pad2: pad2,
     dateKeyFromDate: dateKeyFromDate,
@@ -1036,12 +961,10 @@ if (typeof module !== "undefined") {
     matchDetailsUrl: matchDetailsUrl,
     leagueUrl: leagueUrl,
     searchUrl: searchUrl,
-    teamLogoUrl: teamLogoUrl,
     leagueLogoUrl: leagueLogoUrl,
     matchPageUrl: matchPageUrl,
     curlCommand: curlCommand,
     crestUrl: crestUrl,
-    cleanId: cleanId,
     FEED_LIMITS: FEED_LIMITS,
     FEED_TOO_LARGE_EXIT: FEED_TOO_LARGE_EXIT,
     openMatchCommand: openMatchCommand,
@@ -1092,7 +1015,6 @@ if (typeof module !== "undefined") {
     heroLine: heroLine,
     emptyDayLine: emptyDayLine,
     kickoffLabel: kickoffLabel,
-    cleanClock: cleanClock,
     matchState: matchState
   }
 }

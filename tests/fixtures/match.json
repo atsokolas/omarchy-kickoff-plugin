@@ -1,0 +1,775 @@
+{
+ "header": {
+  "league": {
+   "id": "700",
+   "name": "English Premier League",
+   "shortName": "Premier League"
+  },
+  "competitions": [
+   {
+    "id": "401878737",
+    "date": "2026-12-26T12:30Z",
+    "altGameNote": "Premier League",
+    "status": {
+     "type": {
+      "name": "STATUS_FULL_TIME",
+      "state": "post",
+      "completed": true,
+      "shortDetail": "FT"
+     }
+    },
+    "competitors": [
+     {
+      "homeAway": "home",
+      "score": "2",
+      "team": {
+       "id": "362",
+       "displayName": "Aston Villa",
+       "shortDisplayName": "Aston Villa",
+       "logos": [
+        {
+         "href": "https://a.espncdn.com/i/teamlogos/soccer/500/362.png"
+        }
+       ]
+      }
+     },
+     {
+      "homeAway": "away",
+      "score": "0",
+      "team": {
+       "id": "357",
+       "displayName": "Leeds United",
+       "shortDisplayName": "Leeds",
+       "logos": [
+        {
+         "href": "https://a.espncdn.com/i/teamlogos/soccer/500/357.png"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "type": {
+    "id": "80",
+    "text": "Kickoff",
+    "type": "kickoff"
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": ""
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "clock": {
+    "value": 913.0,
+    "displayValue": "16'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "308524",
+      "displayName": "Nicolas Jackson"
+     }
+    },
+    {
+     "athlete": {
+      "id": "386992",
+      "displayName": "Johan Manzambi"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "clock": {
+    "value": 1337.0,
+    "displayValue": "23'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "265923",
+      "displayName": "Melvin Bard"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "97",
+    "text": "Own Goal",
+    "type": "own-goal"
+   },
+   "clock": {
+    "value": 1626.0,
+    "displayValue": "28'"
+   },
+   "scoringPlay": true,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "30116",
+      "displayName": "Ilia Gruev"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "clock": {
+    "value": 1830.0,
+    "displayValue": "31'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "234698",
+      "displayName": "Matty Cash"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "81",
+    "text": "Halftime",
+    "type": "halftime"
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'+1'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "type": {
+    "id": "82",
+    "text": "Start 2nd Half",
+    "type": "start-2nd-half"
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "clock": {
+    "value": 3536.0,
+    "displayValue": "59'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "250936",
+      "displayName": "Boubacar Kamara"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "clock": {
+    "value": 3687.0,
+    "displayValue": "62'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "270641",
+      "displayName": "Noah Okafor"
+     }
+    },
+    {
+     "athlete": {
+      "id": "30116",
+      "displayName": "Ilia Gruev"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "clock": {
+    "value": 3694.0,
+    "displayValue": "62'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "203072",
+      "displayName": "Daniel James"
+     }
+    },
+    {
+     "athlete": {
+      "id": "265923",
+      "displayName": "Melvin Bard"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "clock": {
+    "value": 3941.0,
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "250945",
+      "displayName": "Aaron Wan-Bissaka"
+     }
+    },
+    {
+     "athlete": {
+      "id": "234698",
+      "displayName": "Matty Cash"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "clock": {
+    "value": 3959.0,
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "388522",
+      "displayName": "Ibrahim Mbaye"
+     }
+    },
+    {
+     "athlete": {
+      "id": "214375",
+      "displayName": "Emiliano Buendía"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "clock": {
+    "value": 4429.0,
+    "displayValue": "74'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "258956",
+      "displayName": "Lukas Nmecha"
+     }
+    },
+    {
+     "athlete": {
+      "id": "194801",
+      "displayName": "Harry Wilson"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "clock": {
+    "value": 4458.0,
+    "displayValue": "75'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "152469",
+      "displayName": "Ross Barkley"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "clock": {
+    "value": 4580.0,
+    "displayValue": "77'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "401451",
+      "displayName": "Brian Madjo"
+     }
+    },
+    {
+     "athlete": {
+      "id": "308524",
+      "displayName": "Nicolas Jackson"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "clock": {
+    "value": 4674.0,
+    "displayValue": "78'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "270641",
+      "displayName": "Noah Okafor"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+2'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "297229",
+      "displayName": "Matteo Ruggeri"
+     }
+    },
+    {
+     "athlete": {
+      "id": "281125",
+      "displayName": "Ian Maatsen"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+2'"
+   },
+   "scoringPlay": false,
+   "shootout": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "366248",
+      "displayName": "George Hemmings"
+     }
+    },
+    {
+     "athlete": {
+      "id": "162843",
+      "displayName": "John McGinn"
+     }
+    }
+   ]
+  },
+  {
+   "type": {
+    "id": "83",
+    "text": "End Regular Time",
+    "type": "end-regular-time"
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+4'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  }
+ ],
+ "boxscore": {
+  "teams": [
+   {
+    "homeAway": "home",
+    "statistics": [
+     {
+      "name": "foulsCommitted",
+      "displayValue": "9"
+     },
+     {
+      "name": "yellowCards",
+      "displayValue": "3"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "offsides",
+      "displayValue": "1"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "5"
+     },
+     {
+      "name": "saves",
+      "displayValue": "4"
+     },
+     {
+      "name": "possessionPct",
+      "displayValue": "58.9"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "19"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "6"
+     },
+     {
+      "name": "shotPct",
+      "displayValue": "0.3"
+     },
+     {
+      "name": "penaltyKickGoals",
+      "displayValue": "0"
+     },
+     {
+      "name": "penaltyKickShots",
+      "displayValue": "0"
+     },
+     {
+      "name": "accuratePasses",
+      "displayValue": "499"
+     },
+     {
+      "name": "totalPasses",
+      "displayValue": "570"
+     },
+     {
+      "name": "passPct",
+      "displayValue": "0.9"
+     },
+     {
+      "name": "accurateCrosses",
+      "displayValue": "2"
+     },
+     {
+      "name": "totalCrosses",
+      "displayValue": "15"
+     },
+     {
+      "name": "crossPct",
+      "displayValue": "0.1"
+     },
+     {
+      "name": "totalLongBalls",
+      "displayValue": "60"
+     },
+     {
+      "name": "accurateLongBalls",
+      "displayValue": "31"
+     },
+     {
+      "name": "longballPct",
+      "displayValue": "0.5"
+     },
+     {
+      "name": "blockedShots",
+      "displayValue": "7"
+     },
+     {
+      "name": "effectiveTackles",
+      "displayValue": "7"
+     },
+     {
+      "name": "totalTackles",
+      "displayValue": "12"
+     },
+     {
+      "name": "tacklePct",
+      "displayValue": "0.6"
+     },
+     {
+      "name": "interceptions",
+      "displayValue": "6"
+     },
+     {
+      "name": "effectiveClearance",
+      "displayValue": "12"
+     },
+     {
+      "name": "totalClearance",
+      "displayValue": "12"
+     }
+    ]
+   },
+   {
+    "homeAway": "away",
+    "statistics": [
+     {
+      "name": "foulsCommitted",
+      "displayValue": "13"
+     },
+     {
+      "name": "yellowCards",
+      "displayValue": "2"
+     },
+     {
+      "name": "redCards",
+      "displayValue": "0"
+     },
+     {
+      "name": "offsides",
+      "displayValue": "2"
+     },
+     {
+      "name": "wonCorners",
+      "displayValue": "5"
+     },
+     {
+      "name": "saves",
+      "displayValue": "5"
+     },
+     {
+      "name": "possessionPct",
+      "displayValue": "41.1"
+     },
+     {
+      "name": "totalShots",
+      "displayValue": "9"
+     },
+     {
+      "name": "shotsOnTarget",
+      "displayValue": "4"
+     },
+     {
+      "name": "shotPct",
+      "displayValue": "0.4"
+     },
+     {
+      "name": "penaltyKickGoals",
+      "displayValue": "0"
+     },
+     {
+      "name": "penaltyKickShots",
+      "displayValue": "0"
+     },
+     {
+      "name": "accuratePasses",
+      "displayValue": "330"
+     },
+     {
+      "name": "totalPasses",
+      "displayValue": "394"
+     },
+     {
+      "name": "passPct",
+      "displayValue": "0.8"
+     },
+     {
+      "name": "accurateCrosses",
+      "displayValue": "1"
+     },
+     {
+      "name": "totalCrosses",
+      "displayValue": "18"
+     },
+     {
+      "name": "crossPct",
+      "displayValue": "0.1"
+     },
+     {
+      "name": "totalLongBalls",
+      "displayValue": "41"
+     },
+     {
+      "name": "accurateLongBalls",
+      "displayValue": "17"
+     },
+     {
+      "name": "longballPct",
+      "displayValue": "0.4"
+     },
+     {
+      "name": "blockedShots",
+      "displayValue": "1"
+     },
+     {
+      "name": "effectiveTackles",
+      "displayValue": "12"
+     },
+     {
+      "name": "totalTackles",
+      "displayValue": "19"
+     },
+     {
+      "name": "tacklePct",
+      "displayValue": "0.6"
+     },
+     {
+      "name": "interceptions",
+      "displayValue": "12"
+     },
+     {
+      "name": "effectiveClearance",
+      "displayValue": "19"
+     },
+     {
+      "name": "totalClearance",
+      "displayValue": "19"
+     }
+    ]
+   }
+  ]
+ }
+}

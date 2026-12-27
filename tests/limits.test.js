@@ -100,48 +100,41 @@ test("the parser refuses text past the cap even if it got through", () => {
 })
 
 test("every feed has a cap well above its real size", () => {
-  // Measured October 2026: busiest match day ~420 KB, details ~250 KB,
-  // a league ~850 KB, a search ~3 KB.
-  assert.ok(Model.FEED_LIMITS.matches >= 4200000)
-  assert.ok(Model.FEED_LIMITS.details >= 2500000)
-  assert.ok(Model.FEED_LIMITS.league >= 8500000)
-  assert.ok(Model.FEED_LIMITS.search >= 30000)
+  // Measured December 2026: busiest match day ~3.3 MB, details ~400 KB,
+  // a table ~140 KB, a search ~5 KB.
+  assert.ok(Model.FEED_LIMITS.matches >= 30000000)
+  assert.ok(Model.FEED_LIMITS.details >= 4000000)
+  assert.ok(Model.FEED_LIMITS.league >= 1400000)
+  assert.ok(Model.FEED_LIMITS.search >= 50000)
 })
 
 test("only the feed's own API is ever fetched", () => {
-  for (const url of ["http://www.fotmob.com/api/data/matches", "https://evil.example/api/data", "file:///etc/passwd", "https://www.fotmob.com.evil.example/api/data/x"]) {
+  for (const url of ["http://site.api.espn.com/apis/x", "https://evil.example/api/data", "file:///etc/passwd", "https://site.api.espn.com.evil.example/apis/x"]) {
     assert.equal(Model.curlCommand(url, 5, 1000).slice(-1)[0], "", url)
   }
 })
 
 test("crests come only from the feed's image host over https", () => {
-  const good = "https://images.fotmob.com/image_resources/logo/teamlogo/9825_small.png"
-  assert.equal(Model.crestUrl(good, 1), good)
+  assert.equal(Model.crestUrl("https://a.espncdn.com/i/teamlogos/soccer/500/359.png"),
+    "https://a.espncdn.com/combiner/i?w=96&h=96&img=/i/teamlogos/soccer/500/359.png")
   for (const bad of [
-    "http://images.fotmob.com/image_resources/logo/teamlogo/9825_small.png",
+    "http://a.espncdn.com/i/teamlogos/soccer/500/359.png",
     "https://evil.example/logo.png",
+    "https://a.espncdn.com.evil.example/logo.png",
     "file:///home/demo/.ssh/id_rsa",
-    "https://images.fotmob.com/image_resources/logo/../../secret.png",
+    "https://a.espncdn.com/i/../../secret.png",
+    "https://a.espncdn.com/i/x.png?u=1&v=.png",
     "javascript:alert(1)",
-    "<img src=x>"
-  ]) assert.equal(Model.crestUrl(bad, 9825), Model.teamLogoUrl(9825), bad)
-  assert.equal(Model.crestUrl("data:image/png;base64,AAAA", "../x"), "")
-})
-
-test("ids that aren't numbers never reach a crest URL", () => {
-  for (const bad of ["../../etc", "9825/../1", "9825?x=1", "<b>1</b>", "1 2", ""]) {
-    assert.equal(Model.teamLogoUrl(bad), "", bad)
-    assert.equal(Model.leagueLogoUrl(bad), "", bad)
-  }
-  assert.match(Model.teamLogoUrl(9825), /teamlogo\/9825_small\.png$/)
+    "<img src=x>",
+    ""
+  ]) assert.equal(Model.crestUrl(bad), "", bad)
 })
 
 test("markup in feed names stays literal text all the way to the row", () => {
-  const raw = JSON.stringify({ leagues: [{ id: 47, primaryId: 47, name: "<font color=red>League</font>", matches: [{
-    id: 1, leagueId: 47, time: "04.09.2026 21:00",
-    home: { id: 1, name: "<img src=https://evil.example/x.png>", score: 0 },
-    away: { id: 2, name: "<b>Away</b> &amp;", score: 0 },
-    status: { utcTime: "2026-09-04T19:00:00.000Z", started: false, finished: false }
+  const side = (homeAway, name) => ({ homeAway, score: "0", team: { id: "1", shortDisplayName: name } })
+  const raw = JSON.stringify({ events: [{ uid: "s:600~l:1~e:1", competitions: [{
+    id: "1", date: "2026-09-04T19:00Z", altGameNote: "<font color=red>League</font>", status: { type: { state: "pre" } },
+    competitors: [side("home", "<img src=https://evil.example/x.png>"), side("away", "<b>Away</b> &amp;")]
   }] }] })
   const parsed = Model.parseMatches(raw)
   assert.equal(parsed.ok, true)

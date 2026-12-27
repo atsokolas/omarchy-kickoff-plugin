@@ -344,7 +344,7 @@ BarWidget {
       Image {
         id: crest
         visible: !root.vertical && opacity > 0.01 && status === Image.Ready
-        source: root.celebrationEvent ? Model.teamLogoUrl(root.celebrationEvent.teamId) : ""
+        source: root.celebrationEvent ? root.celebrationEvent.teamLogo || "" : ""
         width: button.fontSize
         height: width
         sourceSize.width: 32

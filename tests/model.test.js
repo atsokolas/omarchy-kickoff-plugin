@@ -7,33 +7,18 @@ const Model = require("../Model.js")
 const fixtures = path.join(__dirname, "fixtures")
 const matchesRaw = fs.readFileSync(path.join(fixtures, "matches.json"), "utf8")
 
-function sampleMatch(overrides) {
-  const base = {
-    id: 1,
-    leagueId: 47,
-    time: "04.09.2026 21:00",
-    timeTS: 1788548400000,
-    home: { id: 9825, score: 1, name: "Arsenal", longName: "Arsenal" },
-    away: { id: 8455, score: 0, name: "Chelsea", longName: "Chelsea" },
-    status: {
-      utcTime: "2026-09-04T19:00:00.000Z",
-      started: true,
-      finished: false,
-      cancelled: false,
-      ongoing: true,
-      scoreStr: "1 - 0",
-      liveTime: { short: "67\u200e’\u200e" },
-      reason: { short: "" }
-    }
+const matchRaw = fs.readFileSync(path.join(fixtures, "match.json"), "utf8")
+
+const PREMIER_LEAGUE = { id: "700", name: "Premier League" }
+
+function competition(state, homeScore, awayScore, shortDetail, completed) {
+  const side = (homeAway, id, name, score) => ({ homeAway, score: String(score), team: {
+    id, shortDisplayName: name, logo: "https://a.espncdn.com/i/teamlogos/soccer/500/" + id + ".png" } })
+  return {
+    id: "1", date: "2026-09-04T19:00Z",
+    status: { type: { state, completed: completed === true, shortDetail } },
+    competitors: [side("home", "359", "Arsenal", homeScore), side("away", "363", "Chelsea", awayScore)]
   }
-  return Object.assign(base, overrides, {
-    home: Object.assign({}, base.home, overrides && overrides.home),
-    away: Object.assign({}, base.away, overrides && overrides.away),
-    status: Object.assign({}, base.status, overrides && overrides.status, {
-      liveTime: Object.assign({}, base.status.liveTime, overrides && overrides.status && overrides.status.liveTime),
-      reason: Object.assign({}, base.status.reason, overrides && overrides.status && overrides.status.reason)
-    })
-  })
 }
 
 test("dateKeyFromDate and shiftDateKey stay on local calendar days", () => {
@@ -47,73 +32,90 @@ test("dateKeyFromDate and shiftDateKey stay on local calendar days", () => {
   assert.match(Model.dateHeading("20260906", "20260904"), /Sep/)
 })
 
-test("curl and resource URLs stay on the upstream feed host", () => {
-  assert.equal(Model.matchesUrl("20260904"), "https://www.fotmob.com/api/data/matches?date=20260904")
-  assert.equal(Model.matchDetailsUrl("5795441"), "https://www.fotmob.com/api/data/matchDetails?matchId=5795441")
-  assert.equal(Model.searchUrl("real madrid"), "https://www.fotmob.com/api/data/search/suggest?term=real%20madrid")
-  assert.match(Model.teamLogoUrl(9825), /teamlogo\/9825_small\.png$/)
+test("every request goes to the feed's API", () => {
+  assert.equal(Model.matchesUrl("20260904"), "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?limit=1000&dates=20260904")
+  assert.equal(Model.matchDetailsUrl("401878737"), "https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=401878737")
+  assert.equal(Model.leagueUrl("700"), "https://site.api.espn.com/apis/v2/sports/soccer/eng.1/standings")
+  assert.equal(Model.leagueUrl("nope"), "")
+  assert.equal(Model.searchUrl("real madrid"), "https://site.api.espn.com/apis/search/v2?type=team&limit=20&query=real%20madrid")
   const curl = Model.curlCommand(Model.matchesUrl("20260904"), 12, 1000)
   assert.deepEqual(curl.slice(0, 2), ["bash", "-c"])
-  assert.match(curl[2], /curl -fsS --max-time "\$1" --max-filesize "\$2"/)
+  assert.match(curl[2], /curl -fsS --compressed --max-time "\$1" --max-filesize "\$2"/)
   assert.match(curl[2], /Accept: application\/json/)
-  assert.deepEqual(curl.slice(4), ["12", "1000", curl[6], Model.matchesUrl("20260904")])
+  assert.deepEqual(curl.slice(4), ["12", "1000", Model.matchesUrl("20260904")])
 })
 
-test("parseMatches groups today's fixtures and cleans live clocks", () => {
+test("parseMatches groups the day's flat list by competition", () => {
   const parsed = Model.parseMatches(matchesRaw)
   assert.equal(parsed.ok, true)
   assert.ok(parsed.leagues.length >= 5)
-  const pl = parsed.leagues.find(l => String(l.id) === "47")
-  assert.ok(pl)
+  assert.equal(new Set(parsed.leagues.map(l => l.id)).size, parsed.leagues.length)
+  const pl = parsed.leagues.find(l => l.id === "700")
   assert.equal(pl.name, "Premier League")
-  assert.equal(pl.matches[0].home.name, "Ipswich")
-  assert.equal(pl.matches[0].away.name, "Liverpool")
-  assert.equal(pl.matches[0].state, "finished")
-  assert.equal(Model.scoreLabel(pl.matches[0]), "0 - 2")
-  assert.equal(Model.matchClock(pl.matches[0]), "FT")
+  const villa = pl.matches[0]
+  assert.equal(villa.home.name, "Aston Villa")
+  assert.equal(villa.away.name, "Leeds")
+  assert.equal(villa.state, "finished")
+  assert.equal(Model.scoreLabel(villa), "2 - 0")
+  assert.equal(Model.matchClock(villa), "FT")
+  assert.match(villa.home.logo, /soccer\/500\/362\.png$/)
+  assert.equal(villa.timeTS, Date.UTC(2026, 11, 26, 12, 30))
+  assert.equal(Model.parseMatches("{}").ok, false)
+})
 
-  const live = Model.liveMatches(parsed.leagues)
-  assert.ok(live.length >= 1)
-  assert.equal(live[0].state, "live")
-  assert.doesNotMatch(live[0].liveTimeShort, /\u200e/)
+test("a competition's stage stays out of its name", () => {
+  const event = { uid: "s:600~l:2466~e:1", competitions: [Object.assign(competition("pre", 0, 0, "Scheduled"), { altGameNote: "AFC Champions League Two, Group D" })] }
+  assert.equal(Model.parseMatches(JSON.stringify({ events: [event] })).leagues[0].name, "AFC Champions League Two")
+})
+
+test("match state, clock and score follow the feed's status", () => {
+  const read = (...args) => Model.normalizeMatch(competition(...args), PREMIER_LEAGUE)
+  const live = read("in", 1, 0, "67'")
+  assert.equal(live.state, "live")
+  assert.equal(Model.matchClock(live), "67'")
+  assert.equal(live.home.score, 1)
+  assert.equal(Model.matchClock(read("in", 1, 0, "HT")), "HT")
+  // The feed says 0-0 for games that never started.
+  const upcoming = read("pre", 0, 0, "Scheduled")
+  assert.equal(upcoming.state, "upcoming")
+  assert.equal(upcoming.home.score, null)
+  const off = read("post", 0, 0, "Postponed", false)
+  assert.equal(off.state, "cancelled")
+  assert.equal(off.away.score, null)
+  assert.equal(Model.matchClock(off), "Postponed")
+  assert.equal(read("post", 2, 1, "FT", true).state, "finished")
 })
 
 test("filterLeagues keeps featured competitions and followed-team leagues", () => {
   const parsed = Model.parseMatches(matchesRaw)
-  const featured = Model.filterLeagues(parsed.leagues, [47, 87], [], "featured")
+  const featured = Model.filterLeagues(parsed.leagues, [700, 740], [], "featured")
   const names = featured.map(l => l.name)
   assert.ok(names.indexOf("Premier League") !== -1)
   assert.ok(names.indexOf("LaLiga") !== -1)
-  assert.equal(names.indexOf("Ligue 1") === -1 || featured.length < parsed.leagues.length, true)
+  assert.equal(featured.length, 2)
 
-  const withFollow = Model.filterLeagues(parsed.leagues, [47], [{ id: "546238", name: "NYCFC" }], "featured")
-  assert.ok(withFollow.some(l => l.name === "Major League Soccer"))
+  const mls = parsed.leagues.find(l => l.id === "770")
+  const withFollow = Model.filterLeagues(parsed.leagues, [700], [{ id: mls.matches[0].home.id }], "featured")
+  assert.ok(withFollow.some(l => l.name === "MLS"))
 })
 
 test("barHeadline prefers a followed live match and otherwise counts LIVE", () => {
-  const parsed = Model.parseMatches(matchesRaw)
-  const none = Model.barHeadline(parsed.leagues, [])
-  assert.equal(none.live, true)
-  assert.match(none.text, /LIVE|-\d|HT/)
-
-  const live = Model.liveMatches(parsed.leagues)[0]
-  const followed = Model.barHeadline(parsed.leagues, [{ id: live.home.id, name: live.home.name }])
+  const match = Model.normalizeMatch(competition("in", 1, 0, "67'"), PREMIER_LEAGUE)
+  const other = Object.assign({}, match, { id: "2", home: { id: "5", name: "Roma", score: 0 }, away: { id: "6", name: "Lazio", score: 0 } })
+  const leagues = [{ id: "700", matches: [match, other] }]
+  assert.equal(Model.barHeadline(leagues, []).text, "LIVE 2")
+  const followed = Model.barHeadline(leagues, [{ id: "359" }])
   assert.equal(followed.live, true)
-  assert.ok(followed.text.indexOf(live.home.name) !== -1 || followed.text.indexOf("LIVE") !== -1)
+  assert.equal(followed.text, "Arsenal 1-0 Chelsea  67'")
 })
 
 test("goalEvents fire only for followed teams when the score increases", () => {
-  const league = {
-    id: "47",
-    name: "Premier League",
-    matches: [Model.normalizeMatch(sampleMatch({ home: { score: 1 }, away: { score: 0 } }), { id: 47, name: "Premier League", ccode: "ENG" })]
-  }
-  const previous = Model.scoreSnapshot([league])
-  league.matches = [Model.normalizeMatch(sampleMatch({ home: { score: 2 }, away: { score: 0 } }), { id: 47, name: "Premier League", ccode: "ENG" })]
-  const current = Model.scoreSnapshot([league])
+  const snapshot = (home, away) => Model.scoreSnapshot([{ matches: [Model.normalizeMatch(competition("in", home, away, "67'"), PREMIER_LEAGUE)] }])
+  const previous = snapshot(1, 0)
+  const current = snapshot(2, 0)
 
   assert.deepEqual(Model.goalEvents(previous, current, []), [])
-  const events = Model.goalEvents(previous, current, [{ id: "9825", name: "Arsenal" }])
+  const events = Model.goalEvents(previous, current, [{ id: "359", name: "Arsenal" }])
   assert.equal(events.length, 1)
   assert.match(events[0].headline, /GOAL/)
   assert.match(events[0].headline, /2-0/)
@@ -121,10 +123,10 @@ test("goalEvents fire only for followed teams when the score increases", () => {
 })
 
 test("toggleFollowed adds and removes a team without duplicates", () => {
-  const arsenal = { id: "9825", name: "Arsenal", leagueId: 47, leagueName: "Premier League" }
+  const arsenal = { id: "359", name: "Arsenal", logo: "crest.png" }
   const once = Model.toggleFollowed([], arsenal)
   assert.equal(once.length, 1)
-  assert.equal(once[0].name, "Arsenal")
+  assert.deepEqual(once[0], arsenal)
   const twice = Model.toggleFollowed(once, arsenal)
   assert.equal(twice.length, 0)
   const fromString = Model.parseIdList("9825,8455")
@@ -132,100 +134,65 @@ test("toggleFollowed adds and removes a team without duplicates", () => {
   assert.equal(Model.isFollowed(fromString, "8455"), true)
 })
 
-test("parseSearch keeps unique teams", () => {
-  const raw = JSON.stringify([
-    {
-      title: { key: "all", value: "All" },
-      suggestions: [
-        { type: "team", id: "8633", name: "Real Madrid", leagueId: 87, leagueName: "LaLiga" },
-        { type: "match", id: "1", homeTeamName: "Real Madrid" },
-        { type: "team", id: "8633", name: "Real Madrid", leagueId: 87, leagueName: "LaLiga" }
-      ]
-    },
-    {
-      title: { key: "teams", value: "Teams" },
-      suggestions: [
-        { type: "team", id: "8633", name: "Real Madrid", leagueId: 87, leagueName: "LaLiga" },
-        { type: "team", id: "1077486", name: "Real Madrid (W)", leagueId: 9907, leagueName: "Liga F" }
-      ]
-    }
-  ])
-  const teams = Model.parseSearch(raw)
-  assert.equal(teams.length, 2)
-  assert.equal(teams[0].name, "Real Madrid")
-  assert.equal(teams[1].id, "1077486")
+test("parseSearch keeps football clubs and tells namesakes apart", () => {
+  const team = (id, name, subtitle, sport) => ({ uid: "s:600~t:" + id, type: "team", sport, displayName: name, subtitle,
+    image: { default: "https://a.espncdn.com/i/teamlogos/soccer/500/" + id + ".png" } })
+  const teams = Model.parseSearch(JSON.stringify({ results: [
+    { type: "team", contents: [team(86, "Real Madrid", "LALIGA", "soccer"), team(21128, "Real Madrid", "Liga F", "soccer"), team(9, "Real Madrid", "EuroLeague", "basketball")] },
+    { type: "article", contents: [{ type: "article", uid: "x" }] }
+  ] }))
+  assert.deepEqual(teams.map(t => [t.id, t.name, t.leagueName]), [["86", "Real Madrid", "LALIGA"], ["21128", "Real Madrid", "Liga F"]])
+  assert.match(teams[0].logo, /soccer\/500\/86\.png$/)
+  assert.deepEqual(Model.parseSearch("{}"), [])
 })
 
-test("parseTable reads the all-standings rows", () => {
-  const raw = JSON.stringify({
-    details: { name: "Premier League" },
-    table: [{
-      data: {
-        leagueName: "Premier League",
-        table: {
-          all: [
-            { idx: 1, id: 8456, shortName: "Man City", name: "Manchester City", played: 2, wins: 2, draws: 0, losses: 0, goalConDiff: 4, pts: 6, scoresStr: "6-2", qualColor: "#2AD572" },
-            { idx: 2, id: 9825, shortName: "Arsenal", name: "Arsenal", played: 2, wins: 2, draws: 0, losses: 0, goalConDiff: 4, pts: 6, scoresStr: "4-0", qualColor: "#2AD572" }
-          ]
-        }
-      }
-    }]
-  })
-  const table = Model.parseTable(raw)
+function standing(name, rank, points) {
+  const stats = { rank, points, gamesPlayed: 16, pointDifferential: 14 }
+  return { team: { shortDisplayName: name }, note: { color: "##81D6AC" }, stats: Object.keys(stats).map(k => ({ name: k, value: stats[k] })) }
+}
+
+test("parseTable reads the standings in rank order", () => {
+  const table = Model.parseTable(JSON.stringify({ children: [
+    { name: "2026-27 Premier League", standings: { entries: [standing("Man City", 2, 35), standing("Arsenal", 1, 37)] } }
+  ] }))
   assert.equal(table.ok, true)
-  assert.equal(table.name, "Premier League")
-  assert.equal(table.rows.length, 2)
-  assert.equal(table.rows[0].pos, 1)
-  assert.equal(table.rows[0].pts, 6)
-  assert.equal(table.rows[1].name, "Arsenal")
+  assert.deepEqual(table.rows[0], { heading: "", pos: 1, name: "Arsenal", played: 16, gd: 14, pts: 37, qualColor: "#81D6AC" })
+  assert.equal(table.rows[1].name, "Man City")
+  assert.equal(Model.parseTable("{}").ok, false)
 })
 
-test("parseMatchDetails keeps goals, cards, and top stats", () => {
-  const raw = JSON.stringify({
-    general: { matchId: "5795441", leagueName: "Premier League", started: true, finished: true, homeTeam: { name: "Ipswich Town", id: 9902 }, awayTeam: { name: "Liverpool", id: 8650 } },
-    header: {
-      teams: [
-        { name: "Ipswich Town", id: 9902, score: 0, imageUrl: "https://images.fotmob.com/image_resources/logo/teamlogo/9902_small.png" },
-        { name: "Liverpool", id: 8650, score: 2, imageUrl: "https://images.fotmob.com/image_resources/logo/teamlogo/8650_small.png" }
-      ],
-      status: { utcTime: "2026-09-04T19:00:00.000Z", started: true, finished: true, reason: { short: "FT" } }
-    },
-    content: {
-      matchFacts: {
-        events: {
-          events: [
-            { type: "Goal", time: 6, timeStr: 6, isHome: false, nameStr: "Alexander Isak", assistInput: "Cody Gakpo", newScore: [0, 1] },
-            { type: "Card", time: 10, timeStr: 10, isHome: false, nameStr: "Alexis Mac Allister", card: "Yellow" },
-            { type: "Substitution", time: 64, isHome: false },
-            { type: "Half", time: 45, halfStrShort: "HT" }
-          ]
-        }
-      },
-      stats: {
-        Periods: {
-          All: {
-            stats: [{
-              title: "Top stats",
-              stats: [
-                { title: "Ball possession", stats: [48, 52], type: "graph" },
-                { title: "Expected goals (xG)", stats: ["1.00", "1.24"], type: "text" }
-              ]
-            }]
-          }
-        }
-      }
-    }
-  })
-  const details = Model.parseMatchDetails(raw)
-  assert.equal(details.ok, true)
-  assert.equal(details.match.home.name, "Ipswich Town")
-  assert.equal(details.match.away.score, 2)
-  assert.equal(details.match.events.length, 3)
-  assert.equal(details.match.events[0].type, "Goal")
-  assert.match(details.match.events[0].label, /Isak/)
-  assert.match(details.match.events[0].clock, /6/)
-  assert.equal(details.match.stats[0].title, "Ball possession")
-  assert.equal(details.match.stats[1].away, "1.24")
+test("a table in several groups heads each one", () => {
+  const table = Model.parseTable(JSON.stringify({ children: [
+    { name: "Eastern Conference", standings: { entries: [standing("B", 2, 1), standing("A", 1, 2)] } },
+    { name: "Western Conference", standings: { entries: [standing("C", 1, 3)] } }
+  ] }))
+  assert.deepEqual(table.rows.map(r => [r.heading, r.name]), [["Eastern Conference", "A"], ["", "B"], ["Western Conference", "C"]])
+})
+
+test("parseMatchDetails keeps goals, cards, half time and top stats", () => {
+  const { ok, match } = Model.parseMatchDetails(matchRaw)
+  assert.equal(ok, true)
+  assert.equal(match.leagueName, "Premier League")
+  assert.equal(match.home.name, "Aston Villa")
+  assert.equal(match.away.score, 0)
+  assert.equal(match.clock, "FT")
+  assert.deepEqual(match.events.slice(0, 4), [
+    { type: "Goal", clock: "16'", isHome: true, label: "Nicolas Jackson (Johan Manzambi)", card: "" },
+    { type: "Card", clock: "23'", isHome: false, label: "Yellow · Melvin Bard", card: "Yellow" },
+    { type: "Goal", clock: "28'", isHome: true, label: "Ilia Gruev OG", card: "" },
+    { type: "Card", clock: "31'", isHome: true, label: "Yellow · Matty Cash", card: "Yellow" }
+  ])
+  assert.equal(match.events.filter(e => e.type === "Half").length, 1)
+  assert.deepEqual(match.stats[0], { title: "Possession %", home: "58.9", away: "41.1" })
+  assert.equal(Model.parseMatchDetails("{}").ok, false)
+})
+
+test("penalties and red cards are marked, shoot-out kicks are not goals", () => {
+  const event = (type, extra) => Object.assign({ type: { type }, clock: { displayValue: "32'" }, team: { id: "1" }, participants: [{ athlete: { displayName: "Hugo" } }] }, extra)
+  assert.equal(Model.normalizeEvent(event("penalty---scored", { scoringPlay: true }), "1").label, "Hugo (pen)")
+  assert.equal(Model.normalizeEvent(event("red-card"), "2").card, "Red")
+  assert.equal(Model.normalizeEvent(event("penalty---scored", { scoringPlay: true, shootout: true }), "1"), null)
+  assert.equal(Model.normalizeEvent(event("substitution"), "1"), null)
 })
 
 test("toastCommand identifies as Kickoff and guards leading dashes", () => {
@@ -406,17 +373,17 @@ test("compareMatches ranks live over upcoming over finished, then by kickoff", (
   assert.deepEqual(sorted, [live, soon, later, done, off])
 })
 
-test("the pinned group has no crest to fetch", () => {
+test("only featured competitions have a crest to fetch", () => {
   assert.equal(Model.leagueLogoUrl("followed"), "")
-  assert.equal(Model.leagueLogoUrl(""), "")
-  assert.match(Model.leagueLogoUrl("47"), /leaguelogo\/47\.png$/)
+  assert.equal(Model.leagueLogoUrl("3914"), "")
+  assert.match(Model.leagueLogoUrl("700"), /leaguelogos\/soccer\/500\/23\.png$/)
 })
 
-test("goal events name the scorer's club so the bar can show its crest", () => {
-  const before = { 1: { home: 0, away: 0, state: "live", homeName: "Arsenal", awayName: "Chelsea", homeId: "9825", awayId: "8455" } }
-  const after = { 1: { home: 0, away: 1, state: "live", homeName: "Arsenal", awayName: "Chelsea", homeId: "9825", awayId: "8455" } }
+test("goal events carry the scoring club's crest", () => {
+  const before = { 1: { home: 0, away: 0, state: "live", homeName: "Arsenal", awayName: "Chelsea", homeId: "9825", awayId: "8455", homeLogo: "a.png", awayLogo: "c.png" } }
+  const after = { 1: { home: 0, away: 1, state: "live", homeName: "Arsenal", awayName: "Chelsea", homeId: "9825", awayId: "8455", homeLogo: "a.png", awayLogo: "c.png" } }
   const [goal] = Model.celebrationEvents(before, after, [])
-  assert.equal(goal.teamId, "8455")
+  assert.equal(goal.teamLogo, "c.png")
   assert.equal(goal.team, "Chelsea")
 })
 
@@ -450,8 +417,8 @@ test("the whistle's caption gives a followed club a verdict and a neutral the sc
 test("demoFullTimeEvent ends whatever is on screen, or a made-up match", () => {
   const made = Model.demoFullTimeEvent(null, [])
   assert.equal(made.headline, "FT · Kickoff FC 2-1 Real Nowhere")
-  const match = Model.normalizeMatch(sampleMatch(), { id: 47, name: "Premier League" })
-  const real = Model.demoFullTimeEvent(match, ["9825"])
+  const match = Model.normalizeMatch(competition("in", 1, 0, "67'"), PREMIER_LEAGUE)
+  const real = Model.demoFullTimeEvent(match, ["359"])
   assert.equal(real.mine, "home")
   assert.equal(real.winner, "home")
   assert.equal(Model.fullTimeCaption(real), "THAT'S THE WIN 1-0")
@@ -462,12 +429,4 @@ test("the theme's accent and red are read from colors.toml", () => {
   assert.deepEqual(c, { foreground: "#a9b1d6", accent: "#7aa2f7", red: "#f7768e" })
   assert.equal(Model.parseColors('foreground = "#a9b1d6"').accent, "#a9b1d6")
   assert.equal(Model.parseColors(""), null)
-})
-
-test("a season stage borrows its competition's crest", () => {
-  const lg = Model.normalizeLeague({ id: 913550, primaryId: 130, name: "Major League Soccer", matches: [{ id: 1, leagueId: 913550, status: {} }] })
-  assert.equal(lg.id, "913550")
-  assert.equal(lg.primaryId, "130")
-  assert.equal(lg.matches[0].primaryLeagueId, "130")
-  assert.match(Model.leagueLogoUrl(lg.primaryId), /leaguelogo\/130\.png$/)
 })

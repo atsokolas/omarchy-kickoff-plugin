@@ -27,8 +27,8 @@ Item {
   property bool detailLoading: false
   property string detailError: ""
 
-  property var table: ({ name: "", rows: [] })
-  property string tableLeagueId: "47"
+  property var table: ({ rows: [] })
+  property string tableLeagueId: Model.FEATURED_LEAGUES[0].id
   property bool tableLoading: false
   property string tableError: ""
 
@@ -54,7 +54,8 @@ Item {
   property string _searchOutput: ""
   property string _toastOutput: ""
 
-  readonly property var followedTeams: Model.parseIdList(setting("followedTeams", []))
+  // Not the old "followedTeams" key: that held FotMob ids, which are other clubs here.
+  readonly property var followedTeams: Model.parseIdList(setting("followedClubs", []))
   readonly property var featuredLeagueIds: Model.featuredIds(setting("featuredLeagueIds", []))
   readonly property bool notify: setting("notify", true) === true
   readonly property string matchesFilter: Model.choiceSetting(setting("matchesFilter", "featured"), "featured", ["featured", "all"])
@@ -160,7 +161,7 @@ Item {
   }
 
   function loadTable(leagueId) {
-    var id = String(leagueId || tableLeagueId || "47")
+    var id = String(leagueId || tableLeagueId)
     tableLeagueId = id
     tableLoading = true
     tableError = ""

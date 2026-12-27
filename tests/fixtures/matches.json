@@ -1,386 +1,947 @@
 {
-  "date": "20260904",
-  "leagues": [
+ "events": [
+  {
+   "id": "401878737",
+   "uid": "s:600~l:700~e:401878737",
+   "competitions": [
     {
-      "ccode": "ENG",
-      "id": 47,
-      "primaryId": 47,
-      "name": "Premier League",
-      "matches": [
-        {
-          "id": 5795441,
-          "leagueId": 47,
-          "time": "04.09.2026 21:00",
-          "home": {
-            "id": 9902,
-            "score": 0,
-            "name": "Ipswich",
-            "longName": "Ipswich Town"
-          },
-          "away": {
-            "id": 8650,
-            "score": 2,
-            "name": "Liverpool",
-            "longName": "Liverpool"
-          },
-          "eliminatedTeamId": null,
-          "statusId": 6,
-          "tournamentStage": "3",
-          "status": {
-            "utcTime": "2026-09-04T19:00:00.000Z",
-            "halfs": {
-              "firstHalfStarted": "04.09.2026 21:00:21",
-              "secondHalfStarted": "04.09.2026 22:03:03"
-            },
-            "periodLength": 45,
-            "finished": true,
-            "started": true,
-            "cancelled": false,
-            "awarded": false,
-            "scoreStr": "0 - 2",
-            "reason": {
-              "short": "FT",
-              "shortKey": "fulltime_short",
-              "long": "Full-Time",
-              "longKey": "finished"
-            }
-          },
-          "timeTS": 1788548400000
-        }
-      ]
-    },
-    {
-      "ccode": "GER",
-      "id": 54,
-      "primaryId": 54,
-      "name": "Bundesliga",
-      "matches": [
-        {
-          "id": 5881159,
-          "leagueId": 54,
-          "time": "04.09.2026 20:30",
-          "home": {
-            "id": 10269,
-            "score": 4,
-            "name": "VfB Stuttgart",
-            "longName": "VfB Stuttgart"
-          },
-          "away": {
-            "id": 8722,
-            "score": 1,
-            "name": "K\u00f6ln",
-            "longName": "1. FC K\u00f6ln"
-          },
-          "eliminatedTeamId": null,
-          "statusId": 6,
-          "tournamentStage": "2",
-          "status": {
-            "utcTime": "2026-09-04T18:30:00.000Z",
-            "halfs": {
-              "firstHalfStarted": "04.09.2026 20:32:20",
-              "secondHalfStarted": "04.09.2026 21:36:14"
-            },
-            "periodLength": 45,
-            "finished": true,
-            "started": true,
-            "cancelled": false,
-            "awarded": false,
-            "scoreStr": "4 - 1",
-            "reason": {
-              "short": "FT",
-              "shortKey": "fulltime_short",
-              "long": "Full-Time",
-              "longKey": "finished"
-            }
-          },
-          "timeTS": 1788546600000
-        }
-      ]
-    },
-    {
-      "ccode": "ESP",
-      "id": 87,
-      "primaryId": 87,
-      "name": "LaLiga",
-      "matches": [
-        {
-          "id": 5868043,
-          "leagueId": 87,
-          "time": "04.09.2026 21:00",
-          "home": {
-            "id": 8603,
-            "score": 1,
-            "name": "Real Betis",
-            "longName": "Real Betis"
-          },
-          "away": {
-            "id": 8633,
-            "score": 0,
-            "name": "Real Madrid",
-            "longName": "Real Madrid"
-          },
-          "eliminatedTeamId": null,
-          "statusId": 6,
-          "tournamentStage": "4",
-          "status": {
-            "utcTime": "2026-09-04T19:00:00.000Z",
-            "halfs": {
-              "firstHalfStarted": "04.09.2026 21:02:10",
-              "secondHalfStarted": "04.09.2026 22:12:44"
-            },
-            "periodLength": 45,
-            "finished": true,
-            "started": true,
-            "cancelled": false,
-            "awarded": false,
-            "scoreStr": "1 - 0",
-            "reason": {
-              "short": "FT",
-              "shortKey": "fulltime_short",
-              "long": "Full-Time",
-              "longKey": "finished"
-            }
-          },
-          "timeTS": 1788548400000
-        }
-      ]
-    },
-    {
-      "ccode": "FRA",
-      "id": 53,
-      "primaryId": 53,
-      "name": "Ligue 1",
-      "matches": [
-        {
-          "id": 5802922,
-          "leagueId": 53,
-          "time": "04.09.2026 19:00",
-          "home": {
-            "id": 9748,
-            "score": 3,
-            "name": "Lyon",
-            "longName": "Lyon"
-          },
-          "away": {
-            "id": 8583,
-            "score": 1,
-            "name": "Auxerre",
-            "longName": "Auxerre"
-          },
-          "eliminatedTeamId": null,
-          "statusId": 6,
-          "tournamentStage": "3",
-          "status": {
-            "utcTime": "2026-09-04T17:00:00.000Z",
-            "halfs": {
-              "firstHalfStarted": "04.09.2026 19:00:17",
-              "secondHalfStarted": "04.09.2026 20:06:41"
-            },
-            "periodLength": 45,
-            "finished": true,
-            "started": true,
-            "cancelled": false,
-            "awarded": false,
-            "scoreStr": "3 - 1",
-            "reason": {
-              "short": "FT",
-              "shortKey": "fulltime_short",
-              "long": "Full-Time",
-              "longKey": "finished"
-            }
-          },
-          "timeTS": 1788541200000
-        },
-        {
-          "id": 5802925,
-          "leagueId": 53,
-          "time": "04.09.2026 21:05",
-          "home": {
-            "id": 9847,
-            "score": 1,
-            "name": "PSG",
-            "longName": "Paris Saint-Germain"
-          },
-          "away": {
-            "id": 9829,
-            "score": 2,
-            "name": "Monaco",
-            "longName": "Monaco"
-          },
-          "eliminatedTeamId": null,
-          "statusId": 6,
-          "tournamentStage": "3",
-          "status": {
-            "utcTime": "2026-09-04T19:05:00.000Z",
-            "halfs": {
-              "firstHalfStarted": "04.09.2026 21:05:11",
-              "secondHalfStarted": "04.09.2026 22:09:17"
-            },
-            "periodLength": 45,
-            "finished": true,
-            "started": true,
-            "cancelled": false,
-            "awarded": false,
-            "scoreStr": "1 - 2",
-            "reason": {
-              "short": "FT",
-              "shortKey": "fulltime_short",
-              "long": "Full-Time",
-              "longKey": "finished"
-            }
-          },
-          "timeTS": 1788548700000
-        }
-      ]
-    },
-    {
-      "ccode": "USA",
-      "id": 913550,
-      "primaryId": 130,
-      "name": "Major League Soccer",
-      "matches": [
-        {
-          "id": 5071321,
-          "leagueId": 913550,
-          "time": "05.09.2026 01:30",
-          "home": {
-            "id": 546238,
-            "score": 0,
-            "name": "NYCFC",
-            "longName": "New York City FC"
-          },
-          "away": {
-            "id": 915807,
-            "score": 0,
-            "name": "Nashville SC",
-            "longName": "Nashville SC"
-          },
-          "eliminatedTeamId": null,
-          "statusId": 10,
-          "tournamentStage": "23",
-          "status": {
-            "utcTime": "2026-09-04T23:30:00.000Z",
-            "halfs": {
-              "firstHalfStarted": "05.09.2026 01:40:46"
-            },
-            "periodLength": 45,
-            "finished": false,
-            "started": true,
-            "cancelled": false,
-            "ongoing": true,
-            "scoreStr": "0 - 0",
-            "liveTime": {
-              "short": "HT",
-              "shortKey": "halftime_short",
-              "long": "Half-Time",
-              "longKey": "pause_match",
-              "maxTime": 45,
-              "basePeriod": 45,
-              "addedTime": 0
-            }
-          },
-          "timeTS": 1788564600000
-        }
-      ]
-    },
-    {
-      "ccode": "ITA",
-      "id": 55,
-      "primaryId": 55,
-      "name": "Serie A",
-      "matches": [
-        {
-          "id": 5749665,
-          "leagueId": 55,
-          "time": "04.09.2026 20:45",
-          "home": {
-            "id": 10233,
-            "score": 1,
-            "name": "Genoa",
-            "longName": "Genoa"
-          },
-          "away": {
-            "id": 10171,
-            "score": 4,
-            "name": "Como",
-            "longName": "Como"
-          },
-          "eliminatedTeamId": null,
-          "statusId": 6,
-          "tournamentStage": "3",
-          "status": {
-            "utcTime": "2026-09-04T18:45:00.000Z",
-            "halfs": {
-              "firstHalfStarted": "04.09.2026 20:47:10",
-              "secondHalfStarted": "04.09.2026 21:50:42"
-            },
-            "periodLength": 45,
-            "finished": true,
-            "started": true,
-            "cancelled": false,
-            "awarded": false,
-            "scoreStr": "1 - 4",
-            "reason": {
-              "short": "FT",
-              "shortKey": "fulltime_short",
-              "long": "Full-Time",
-              "longKey": "finished"
-            }
-          },
-          "timeTS": 1788547500000
-        }
-      ]
-    },
-    {
-      "ccode": "ARG",
-      "id": 916553,
-      "primaryId": 8965,
-      "name": "Primera Nacional",
-      "matches": [
-        {
-          "id": 5113450,
-          "leagueId": 916553,
-          "time": "05.09.2026 01:00",
-          "home": {
-            "id": 161733,
-            "score": 0,
-            "name": "Ferro Carril Oeste",
-            "longName": "Ferro Carril Oeste"
-          },
-          "away": {
-            "id": 568714,
-            "score": 0,
-            "name": "Club Atl\u00e9tico Mitre",
-            "longName": "Club Atl\u00e9tico Mitre"
-          },
-          "eliminatedTeamId": null,
-          "statusId": 3,
-          "tournamentStage": "28",
-          "status": {
-            "utcTime": "2026-09-04T23:00:00.000Z",
-            "halfs": {
-              "firstHalfStarted": "05.09.2026 01:06:54",
-              "secondHalfStarted": "05.09.2026 02:12:31"
-            },
-            "periodLength": 45,
-            "finished": false,
-            "started": true,
-            "cancelled": false,
-            "ongoing": true,
-            "scoreStr": "0 - 0",
-            "liveTime": {
-              "short": "75\u200e\u2019\u200e",
-              "shortKey": "",
-              "long": "74:07",
-              "longKey": "",
-              "maxTime": 90,
-              "basePeriod": 90,
-              "addedTime": 0
-            }
-          },
-          "timeTS": 1788562800000
-        }
-      ]
+     "id": "401878737",
+     "date": "2026-12-26T12:30Z",
+     "altGameNote": "English Premier League",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "2",
+       "team": {
+        "id": "362",
+        "displayName": "Aston Villa",
+        "shortDisplayName": "Aston Villa",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/362.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "357",
+        "displayName": "Leeds United",
+        "shortDisplayName": "Leeds",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/357.png"
+       }
+      }
+     ]
     }
-  ]
+   ]
+  },
+  {
+   "id": "401879197",
+   "uid": "s:600~l:700~e:401879197",
+   "competitions": [
+    {
+     "id": "401879197",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "English Premier League",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "368",
+        "displayName": "Everton",
+        "shortDisplayName": "Everton",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/368.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "366",
+        "displayName": "Sunderland",
+        "shortDisplayName": "Sunderland",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/366.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401880075",
+   "uid": "s:600~l:3914~e:401880075",
+   "competitions": [
+    {
+     "id": "401880075",
+     "date": "2026-12-26T12:30Z",
+     "altGameNote": "EFL Championship",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "2",
+       "team": {
+        "id": "358",
+        "displayName": "Bolton Wanderers",
+        "shortDisplayName": "Bolton",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/358.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "1",
+       "team": {
+        "id": "379",
+        "displayName": "Burnley",
+        "shortDisplayName": "Burnley",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/379.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401879681",
+   "uid": "s:600~l:3914~e:401879681",
+   "competitions": [
+    {
+     "id": "401879681",
+     "date": "2026-12-26T12:30Z",
+     "altGameNote": "EFL Championship",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "id": "398",
+        "displayName": "Sheffield United",
+        "shortDisplayName": "Sheffield Utd",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/398.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "369",
+        "displayName": "Middlesbrough",
+        "shortDisplayName": "Boro",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/369.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401878302",
+   "uid": "s:600~l:735~e:401878302",
+   "competitions": [
+    {
+     "id": "401878302",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "SPFL Premiership",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "id": "256",
+        "displayName": "Celtic",
+        "shortDisplayName": "Celtic",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/256.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "1",
+       "team": {
+        "id": "266",
+        "displayName": "Motherwell",
+        "shortDisplayName": "Motherwell",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/266.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401878301",
+   "uid": "s:600~l:735~e:401878301",
+   "competitions": [
+    {
+     "id": "401878301",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "SPFL Premiership",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "3",
+       "team": {
+        "id": "261",
+        "displayName": "Dundee",
+        "shortDisplayName": "Dundee",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/261.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "250",
+        "displayName": "St Mirren",
+        "shortDisplayName": "St Mirren",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/250.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401892116",
+   "uid": "s:600~l:3906~e:401892116",
+   "competitions": [
+    {
+     "id": "401892116",
+     "date": "2026-12-26T08:40Z",
+     "altGameNote": "A-League Men",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "4",
+       "team": {
+        "id": "13696",
+        "displayName": "Western Sydney Wanderers FC",
+        "shortDisplayName": "Western Sydney",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/13696.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "5323",
+        "displayName": "Newcastle Jets",
+        "shortDisplayName": "Newcastle Jets",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/5323.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401913215",
+   "uid": "s:600~l:18992~e:401913215",
+   "competitions": [
+    {
+     "id": "401913215",
+     "date": "2026-12-27T04:15Z",
+     "altGameNote": "A-League Women",
+     "status": {
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "Scheduled"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "20280",
+        "displayName": "Melbourne City",
+        "shortDisplayName": "Melbourne C",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/20280.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "20285",
+        "displayName": "Sydney FC ",
+        "shortDisplayName": "Sydney FC",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/20285.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401878906",
+   "uid": "s:600~l:3901~e:401878906",
+   "competitions": [
+    {
+     "id": "401878906",
+     "date": "2026-12-26T12:30Z",
+     "altGameNote": "Belgian Pro League",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "2",
+       "team": {
+        "id": "570",
+        "displayName": "Club Brugge",
+        "shortDisplayName": "Club Brugge",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/570.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "3616",
+        "displayName": "Royal Charleroi SC",
+        "shortDisplayName": "Royal Charleroi",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3616.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401878903",
+   "uid": "s:600~l:3901~e:401878903",
+   "competitions": [
+    {
+     "id": "401878903",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "Belgian Pro League",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "5786",
+        "displayName": "KV Kortrijk",
+        "shortDisplayName": "KV Kortrijk",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/5786.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "1",
+       "team": {
+        "id": "3610",
+        "displayName": "Cercle Brugge KSV",
+        "shortDisplayName": "Cercle Brugge",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3610.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401899478",
+   "uid": "s:600~l:3931~e:401899478",
+   "competitions": [
+    {
+     "id": "401899478",
+     "date": "2026-12-26T16:15Z",
+     "altGameNote": "Italian Serie B",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "6",
+       "team": {
+        "id": "4055",
+        "displayName": "US Avellino",
+        "shortDisplayName": "Avellino",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/4055.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "3975",
+        "displayName": "Juve Stabia",
+        "shortDisplayName": "Juve Stabia",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3975.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401880049",
+   "uid": "s:600~l:3915~e:401880049",
+   "competitions": [
+    {
+     "id": "401880049",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "EFL League One",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "387",
+        "displayName": "Bradford City",
+        "shortDisplayName": "Bradford",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/387.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "400",
+        "displayName": "Stockport County",
+        "shortDisplayName": "Stockport",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/400.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401880048",
+   "uid": "s:600~l:3915~e:401880048",
+   "competitions": [
+    {
+     "id": "401880048",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "EFL League One",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "id": "2567",
+        "displayName": "Burton Albion",
+        "shortDisplayName": "Burton Albion",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2567.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "1",
+       "team": {
+        "id": "399",
+        "displayName": "Sheffield Wednesday",
+        "shortDisplayName": "Sheffield Wed",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/399.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401880700",
+   "uid": "s:600~l:3916~e:401880700",
+   "competitions": [
+    {
+     "id": "401880700",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "EFL League Two",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "2",
+       "team": {
+        "id": "280",
+        "displayName": "Barnet",
+        "shortDisplayName": "Barnet",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/280.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "339",
+        "displayName": "Colchester United",
+        "shortDisplayName": "Colchester",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/339.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401880699",
+   "uid": "s:600~l:3916~e:401880699",
+   "competitions": [
+    {
+     "id": "401880699",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "EFL League Two",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "id": "308",
+        "displayName": "Bristol Rovers",
+        "shortDisplayName": "Bristol Rovers",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/308.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "401",
+        "displayName": "Walsall",
+        "shortDisplayName": "Walsall",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/401.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401889135",
+   "uid": "s:600~l:3917~e:401889135",
+   "competitions": [
+    {
+     "id": "401889135",
+     "date": "2026-12-26T12:30Z",
+     "altGameNote": "National League",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "id": "632",
+        "displayName": "Aldershot Town",
+        "shortDisplayName": "Aldershot",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/632.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "290",
+        "displayName": "Woking",
+        "shortDisplayName": "Woking",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/290.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401889132",
+   "uid": "s:600~l:3917~e:401889132",
+   "competitions": [
+    {
+     "id": "401889132",
+     "date": "2026-12-26T12:30Z",
+     "altGameNote": "National League",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "id": "3897",
+        "displayName": "Eastleigh",
+        "shortDisplayName": "Eastleigh",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3897.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "128663",
+        "displayName": "Worthing",
+        "shortDisplayName": "Worthing",
+        "logo": ""
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401889134",
+   "uid": "s:600~l:3917~e:401889134",
+   "competitions": [
+    {
+     "id": "401889134",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "National League",
+     "status": {
+      "type": {
+       "name": "STATUS_POSTPONED",
+       "state": "post",
+       "completed": false,
+       "shortDetail": "Postponed"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "642",
+        "displayName": "Barrow",
+        "shortDisplayName": "Barrow",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/642.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "13884",
+        "displayName": "AFC Fylde",
+        "shortDisplayName": "AFC Fylde",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/13884.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401878499",
+   "uid": "s:600~l:3940~e:401878499",
+   "competitions": [
+    {
+     "id": "401878499",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "SPFL Championship",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "id": "265",
+        "displayName": "Dunfermline Athletic",
+        "shortDisplayName": "Dunfermline",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/265.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "249",
+        "displayName": "Raith Rovers",
+        "shortDisplayName": "Raith",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/249.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401878498",
+   "uid": "s:600~l:3940~e:401878498",
+   "competitions": [
+    {
+     "id": "401878498",
+     "date": "2026-12-26T15:00Z",
+     "altGameNote": "SPFL Championship",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "3",
+       "team": {
+        "id": "259",
+        "displayName": "Livingston",
+        "shortDisplayName": "Livingston",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/259.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "405",
+        "displayName": "Stenhousemuir",
+        "shortDisplayName": "Stenhousem'r",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/405.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401915248",
+   "uid": "s:600~l:4005~e:401915248",
+   "competitions": [
+    {
+     "id": "401915248",
+     "date": "2026-12-27T02:00Z",
+     "altGameNote": "Liga FPD, Finals",
+     "status": {
+      "type": {
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "shortDetail": "Scheduled"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "7239",
+        "displayName": "Cartaginés",
+        "shortDisplayName": "Cartaginés",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/7239.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2057",
+        "displayName": "Alajuelense",
+        "shortDisplayName": "Alajuelense",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2057.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401882860",
+   "uid": "s:600~l:740~e:401882860",
+   "competitions": [
+    {
+     "id": "401882860",
+     "date": "2026-09-19T12:00Z",
+     "altGameNote": "LALIGA",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "1",
+       "team": {
+        "id": "97",
+        "displayName": "Osasuna",
+        "shortDisplayName": "Osasuna",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/97.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "1",
+       "team": {
+        "id": "101",
+        "displayName": "Rayo Vallecano",
+        "shortDisplayName": "Rayo",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/101.png"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "761818",
+   "uid": "s:600~l:770~e:761818",
+   "competitions": [
+    {
+     "id": "761818",
+     "date": "2026-09-19T23:30Z",
+     "altGameNote": "MLS",
+     "status": {
+      "type": {
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "shortDetail": "FT"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "9720",
+        "displayName": "CF Montréal",
+        "shortDisplayName": "CF Montréal",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/9720.png"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": "2",
+       "team": {
+        "id": "183",
+        "displayName": "Columbus Crew",
+        "shortDisplayName": "Columbus",
+        "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/183.png"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }
