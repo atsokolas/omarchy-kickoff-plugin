@@ -111,12 +111,15 @@ function matchPageUrl(matchId) {
 
 // Crests come only from the feed's own image host, over HTTPS, shrunk there
 // from 500px to the largest size the panel draws.
+var CREST_SIZE = 96
+var CREST_BASE = IMAGE_HOST + "/combiner/i?w=" + CREST_SIZE + "&h=" + CREST_SIZE + "&img="
+
 function crestUrl(value) {
   var url = String(value || "")
   if (url.indexOf(IMAGE_HOST + "/") !== 0) return ""
   var path = url.slice(IMAGE_HOST.length)
   if (!/^\/[A-Za-z0-9_\/.-]{1,120}\.png$/.test(path) || path.indexOf("..") !== -1) return ""
-  return IMAGE_HOST + "/combiner/i?w=96&h=96&img=" + path
+  return CREST_BASE + path
 }
 
 function leagueLogoUrl(leagueId) {
@@ -137,6 +140,41 @@ function curlCommand(url, timeoutSec, maxBytes) {
   var target = String(url || "")
   if (target.indexOf(API_BASE + "/") !== 0) target = ""
   return ["bash", "-c", FETCH_SCRIPT, "kickoff-fetch", timeout, String(cap), target]
+}
+
+// Real crests run to 24 KB, and a busy day shows about 700 of them.
+var CREST_LIMITS = { bytes: 64 * 1024, count: 2000, batch: 40, retryMs: 10 * 60 * 1000 }
+// How a PNG of exactly the size asked for begins, so a small file cannot
+// unpack into a huge picture.
+var CREST_HEADER = "89504e470d0a1a0a0000000d49484452" + hex32(CREST_SIZE) + hex32(CREST_SIZE)
+
+function hex32(value) {
+  return ("0000000" + value.toString(16)).slice(-8)
+}
+
+// The file name a crest is kept under, or "" for anything but a crest URL.
+// Saved clubs carry their logo in the settings, so this checks those too.
+function crestName(url) {
+  var value = String(url || "")
+  if (value.indexOf(CREST_BASE) !== 0) return ""
+  var path = value.slice(CREST_BASE.length)
+  return crestUrl(IMAGE_HOST + path) ? path.slice(1).replace(/\//g, ",") : ""
+}
+
+// Fetches the crests not already in the folder, keeps those that are what
+// they should be, and prints the name of each one there.
+var CREST_SCRIPT = 'dir="$1" cap="$2" header="$3"; shift 3; ' +
+  'mkdir -p "$dir" && tmp=$(mktemp -d "$dir/.XXXXXX") || exit 1; trap \'rm -rf "$tmp"\' EXIT; ' +
+  'names=() get=(); while (($#)); do names+=("$1"); [ -f "$dir/$1" ] || get+=(-o "$tmp/$1" "$2"); shift 2; done; ' +
+  '((${#get[@]})) && curl -fsZ --parallel-max 8 --max-time 10 --max-filesize "$cap" --remove-on-error "${get[@]}"; ' +
+  'for name in "${names[@]}"; do ' +
+  '[ -f "$tmp/$name" ] && [ "$(head -c 24 "$tmp/$name" | od -An -v -tx1 | tr -d " \\n")" = "$header" ] && mv "$tmp/$name" "$dir/$name"; ' +
+  '[ -f "$dir/$name" ] && printf "%s\\n" "$name"; done; exit 0'
+
+function crestCommand(dir, urls) {
+  return urls.reduce(function (command, url) {
+    return command.concat(crestName(url), url)
+  }, ["bash", "-c", CREST_SCRIPT, "kickoff-crests", dir, String(CREST_LIMITS.bytes), CREST_HEADER])
 }
 
 function openMatchCommand(matchId) {
@@ -1136,6 +1174,9 @@ if (typeof module !== "undefined") {
     matchPageUrl: matchPageUrl,
     curlCommand: curlCommand,
     crestUrl: crestUrl,
+    crestName: crestName,
+    crestCommand: crestCommand,
+    CREST_LIMITS: CREST_LIMITS,
     FEED_LIMITS: FEED_LIMITS,
     FEED_TOO_LARGE_EXIT: FEED_TOO_LARGE_EXIT,
     openMatchCommand: openMatchCommand,

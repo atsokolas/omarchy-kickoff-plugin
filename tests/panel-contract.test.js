@@ -29,11 +29,10 @@ test("every Text renders plain, so feed markup can't style or fetch", () => {
   }
 })
 
-test("every crest image decodes at a bounded size", () => {
-  for (const file of ["BarWidget.qml", "MatchRow.qml", "Panel.qml"]) {
-    const source = fs.readFileSync(path.join(__dirname, "..", file), "utf8")
-    const images = source.split(/\bImage \{/).slice(1)
-    assert.ok(images.length > 0, file)
-    for (const block of images) assert.match(block.slice(0, 600), /sourceSize\.width: \d+/, file)
-  }
+test("every picture is a crest the service has checked, never a remote image", () => {
+  const files = fs.readdirSync(path.join(__dirname, "..")).filter(f => f.endsWith(".qml"))
+  const drawing = files.filter(f => /\b(Animated|Border)?Image \{/.test(fs.readFileSync(path.join(__dirname, "..", f), "utf8")))
+  assert.deepEqual(drawing, ["Crest.qml"])
+  const crest = fs.readFileSync(path.join(__dirname, "..", "Crest.qml"), "utf8")
+  assert.match(crest, /^  source: wanted \? service\.crestFile\(wanted\) : ""$/m)
 })

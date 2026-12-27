@@ -554,16 +554,12 @@ Panel {
                   width: parent.width
                   spacing: Style.space(8)
 
-                  Image {
+                  Crest {
+                    service: root.service
                     width: Style.space(16)
                     height: Style.space(16)
                     anchors.verticalCenter: parent.verticalCenter
-                    source: Model.leagueLogoUrl(leagueBlock.league.id)
-                    // Decode crests small, whatever size the host sends.
-                    sourceSize.width: 64
-                    sourceSize.height: 64
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
+                    url: Model.leagueLogoUrl(leagueBlock.league.id)
                     visible: status === Image.Ready
                   }
 
@@ -584,6 +580,7 @@ Panel {
                   model: leagueBlock.league.matches
                   delegate: MatchRow {
                     required property var modelData
+                    service: root.service
                     width: leagueBlock.width
                     match: modelData
                     selected: root.selectedMatchId === String(modelData.id)
@@ -618,15 +615,12 @@ Panel {
                 height: Style.space(24)
                 spacing: Style.space(8)
 
-                Image {
+                Crest {
+                  service: root.service
                   width: Style.space(18)
                   height: Style.space(18)
                   anchors.verticalCenter: parent.verticalCenter
-                  source: modelData.logo
-                  sourceSize.width: 64
-                  sourceSize.height: 64
-                  fillMode: Image.PreserveAspectFit
-                  asynchronous: true
+                  url: modelData.logo
                 }
 
                 Text {
@@ -665,6 +659,7 @@ Panel {
               model: root.tab === "following" ? service.followedMatches : []
               delegate: MatchRow {
                 required property var modelData
+                service: root.service
                 width: listColumn.width
                 match: modelData
                 selected: root.selectedMatchId === String(modelData.id)
@@ -951,15 +946,14 @@ Panel {
                   width: (parent.width - Style.space(90)) / 2
                   spacing: Style.space(6)
 
-                  Image {
+                  Crest {
+                    service: root.service
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Style.space(36)
                     height: Style.space(36)
-                    source: service.matchDetail ? service.matchDetail.home.logo : ""
+                    url: root.service.matchDetail ? root.service.matchDetail.home.logo : ""
                     sourceSize.width: 96
                     sourceSize.height: 96
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
                   }
 
                   Text {
@@ -1007,15 +1001,14 @@ Panel {
                   width: (parent.width - Style.space(90)) / 2
                   spacing: Style.space(6)
 
-                  Image {
+                  Crest {
+                    service: root.service
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Style.space(36)
                     height: Style.space(36)
-                    source: service.matchDetail ? service.matchDetail.away.logo : ""
+                    url: root.service.matchDetail ? root.service.matchDetail.away.logo : ""
                     sourceSize.width: 96
                     sourceSize.height: 96
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
                   }
 
                   Text {
@@ -1232,15 +1225,12 @@ Panel {
                 height: Style.space(32)
                 spacing: Style.space(8)
 
-                Image {
+                Crest {
+                  service: root.service
                   width: Style.space(18)
                   height: Style.space(18)
                   anchors.verticalCenter: parent.verticalCenter
-                  source: modelData.logo
-                  sourceSize.width: 64
-                  sourceSize.height: 64
-                  fillMode: Image.PreserveAspectFit
-                  asynchronous: true
+                  url: modelData.logo
                 }
 
                 Column {
@@ -1290,15 +1280,12 @@ Panel {
                 height: Style.space(28)
                 spacing: Style.space(8)
 
-                Image {
+                Crest {
+                  service: root.service
                   width: Style.space(16)
                   height: Style.space(16)
                   anchors.verticalCenter: parent.verticalCenter
-                  source: modelData.logo
-                  sourceSize.width: 64
-                  sourceSize.height: 64
-                  fillMode: Image.PreserveAspectFit
-                  asynchronous: true
+                  url: modelData.logo
                 }
 
                 Text {

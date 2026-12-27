@@ -344,16 +344,15 @@ BarWidget {
         renderType: Text.NativeRendering
       }
 
-      Image {
+      Crest {
         id: crest
+        service: root.service
         visible: !root.vertical && opacity > 0.01 && status === Image.Ready
-        source: root.celebrationEvent ? root.celebrationEvent.teamLogo || "" : ""
+        url: root.celebrationEvent ? root.celebrationEvent.teamLogo || "" : ""
         width: button.fontSize
         height: width
         sourceSize.width: 32
         sourceSize.height: 32
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
         x: pill.restX + pill.ballSize + pill.gap
         anchors.verticalCenter: parent.verticalCenter
         opacity: root.celebrating ? root.captionFade : 0

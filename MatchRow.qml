@@ -5,6 +5,7 @@ import "Model.js" as Model
 Item {
   id: root
 
+  property var service: null
   property var match: null
   property bool selected: false
   property color foreground: "#cccccc"
@@ -108,16 +109,12 @@ Item {
 
       // A pinned row has no league header above it, so the crest stands in
       // for one. The live ball outranks it when there is a game on.
-      Image {
+      Crest {
+        service: root.service
         anchors.centerIn: parent
         width: Style.space(13)
         height: Style.space(13)
-        source: root.showCompetition && root.match ? Model.leagueLogoUrl(root.match.leagueId) : ""
-        // Decode crests small, whatever size the host sends.
-        sourceSize.width: 64
-        sourceSize.height: 64
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
+        url: root.showCompetition && root.match ? Model.leagueLogoUrl(root.match.leagueId) : ""
         visible: !root.live && status === Image.Ready
       }
     }
@@ -126,25 +123,19 @@ Item {
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(6)
 
-      Image {
+      Crest {
+        service: root.service
         width: Style.space(16)
         height: Style.space(16)
-        source: match && match.home ? match.home.logo : ""
-        sourceSize.width: 64
-        sourceSize.height: 64
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
+        url: match && match.home ? match.home.logo : ""
         visible: status === Image.Ready
       }
 
-      Image {
+      Crest {
+        service: root.service
         width: Style.space(16)
         height: Style.space(16)
-        source: match && match.away ? match.away.logo : ""
-        sourceSize.width: 64
-        sourceSize.height: 64
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
+        url: match && match.away ? match.away.logo : ""
         visible: status === Image.Ready
       }
     }

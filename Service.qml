@@ -37,6 +37,12 @@ Item {
   property string _clubId: ""
   property string _fixturesOutput: ""
 
+  // Crest name -> its checked local file. The folder empties at logout.
+  readonly property string crestDir: Quickshell.env("XDG_RUNTIME_DIR") + "/kickoff-crests"
+  property var crests: ({})
+  property var _crestAskedAt: ({})
+  property var _crestQueue: []
+
   property var matchDetail: null
   property bool detailLoading: false
   property string detailError: ""
@@ -189,6 +195,34 @@ Item {
     var next = Object.assign({}, revealedIds)
     next[String(matchId)] = true
     revealedIds = next
+  }
+
+  function crestFile(url) {
+    return crests[Model.crestName(url)] || ""
+  }
+
+  // Asks once for each crest; one that failed may be asked for again later.
+  function wantCrest(url) {
+    var name = Model.crestName(url)
+    if (!name || crests[name]) return
+    var askedAt = _crestAskedAt[name]
+    if (askedAt ? Date.now() - askedAt < Model.CREST_LIMITS.retryMs
+        : Object.keys(_crestAskedAt).length >= Model.CREST_LIMITS.count) return
+    _crestAskedAt[name] = Date.now()
+    _crestQueue.push(url)
+    Qt.callLater(fetchCrests)
+  }
+
+  function fetchCrests() {
+    if (crestProcess.running || !_crestQueue.length) return
+    crestProcess.command = Model.crestCommand(crestDir, _crestQueue.splice(0, Model.CREST_LIMITS.batch))
+    crestProcess.running = true
+  }
+
+  function applyCrests(names) {
+    var next = Object.assign({}, crests)
+    names.split("\n").filter(String).forEach(function(name) { next[name] = "file://" + crestDir + "/" + name })
+    crests = next
   }
 
   function loadMatch(matchId) {
@@ -380,6 +414,15 @@ Item {
     path: Quickshell.env("HOME") + "/.local/state/omarchy/kickoff/briefed"
     blockLoading: true
     printErrors: false
+  }
+
+  Process {
+    id: crestProcess
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.applyCrests(text)
+    }
+    onExited: Qt.callLater(root.fetchCrests)
   }
 
   Process {

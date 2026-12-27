@@ -99,7 +99,7 @@ Keys while the panel is open:
 
 Scores, tables, match detail, and club search are read from ESPN's public JSON feed (`https://site.api.espn.com/apis/...`) with crests from `a.espncdn.com`. That feed is unofficial and can change. Nothing is scraped from a logged-in session, and nothing is written back. A day's matches follow ESPN's day, which turns over at midnight US Eastern.
 
-Each response has a hard size cap (32 MB for a day's matches, 4 MB for a match or a club's schedule, 2 MB for a league table, 512 KB for a search), well above the real sizes. A bigger or endless response is cut off and never parsed. Names from the feed are always shown as plain text, and crests load only from the feed's own image host over HTTPS.
+Each response has a hard size cap (32 MB for a day's matches, 4 MB for a match or a club's schedule, 2 MB for a league table, 512 KB for a search), well above the real sizes. A bigger or endless response is cut off and never parsed. Names from the feed are always shown as plain text, and crests come only from the feed's own image host over HTTPS. Each crest is downloaded outside the shell, capped at 64 KB, and shown only if it is a PNG of exactly the size asked for.
 
 Followed clubs and notification preferences are stored on the widget's entry in `~/.config/omarchy/shell.json`. The day of the last matchday note is kept in `~/.local/state/omarchy/kickoff/briefed`.
 

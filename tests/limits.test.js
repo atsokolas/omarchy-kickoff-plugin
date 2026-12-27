@@ -2,7 +2,10 @@
 // is only ever text and crests from the feed's own hosts.
 const test = require("node:test")
 const assert = require("node:assert/strict")
+const fs = require("node:fs")
 const http = require("node:http")
+const os = require("node:os")
+const path = require("node:path")
 const { spawn } = require("node:child_process")
 const Model = require("../Model.js")
 
@@ -130,6 +133,53 @@ test("crests come only from the feed's image host over https", () => {
     "<img src=x>",
     ""
   ]) assert.equal(Model.crestUrl(bad), "", bad)
+})
+
+test("only a crest URL gets a file name, wherever it was saved", () => {
+  assert.equal(Model.crestName(Model.crestUrl("https://a.espncdn.com/i/teamlogos/soccer/500/83.png")), "i,teamlogos,soccer,500,83.png")
+  for (const bad of ["file:///etc/passwd", "https://evil.example/x.png", "https://a.espncdn.com/i/x.png",
+    "https://a.espncdn.com/combiner/i?w=96&h=96&img=/i/../../x.png", "https://a.espncdn.com/combiner/i?w=9000&h=9000&img=/i/x.png", "", null])
+    assert.equal(Model.crestName(bad), "", String(bad))
+})
+
+test("only small PNGs of the asked size are kept, and kept ones are not fetched again", async t => {
+  const png = (width, size) => {
+    const file = Buffer.alloc(size)
+    Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").copy(file)
+    file.writeUInt32BE(width, 16)
+    file.writeUInt32BE(96, 20)
+    return file
+  }
+  const cap = Model.CREST_LIMITS.bytes
+  const replies = {
+    good: res => res.end(png(96, cap)),
+    declared: res => { res.setHeader("Content-Length", cap + 1); res.end(png(96, cap + 1)) },
+    chunked: res => { res.write(png(96, 1000)); res.end(Buffer.alloc(cap * 4)) },
+    bomb: res => res.end(png(30000, 1000)),
+    page: res => res.end("<svg xmlns='http://www.w3.org/2000/svg'/>"),
+    moved: res => { res.writeHead(302, { Location: "/good" }); res.end() },
+    missing: res => { res.statusCode = 404; res.end(png(96, 1000)) }
+  }
+  const asked = []
+  const server = await serve((req, res) => { asked.push(req.url.slice(1)); replies[req.url.slice(1)](res) })
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "kickoff-")), "crests")
+  t.after(() => { server.close(); fs.rmSync(path.dirname(dir), { recursive: true }) })
+
+  // The real script, pointed at the local server instead of the image host.
+  const names = Object.keys(replies)
+  const cmd = Model.crestCommand(dir, []).concat(...names.map(n => [n, "http://127.0.0.1:" + server.address().port + "/" + n]))
+  const run = () => new Promise(resolve => {
+    const child = spawn(cmd[0], cmd.slice(1))
+    let out = ""
+    child.stdout.on("data", c => { out += c })
+    child.on("close", () => resolve(out))
+  })
+
+  assert.equal(await run(), "good\n")
+  assert.deepEqual(fs.readdirSync(dir), ["good"])
+  assert.deepEqual(asked.sort(), names.slice().sort())
+  assert.equal(await run(), "good\n")
+  assert.equal(asked.filter(n => n === "good").length, 1)
 })
 
 test("markup in feed names stays literal text all the way to the row", () => {
